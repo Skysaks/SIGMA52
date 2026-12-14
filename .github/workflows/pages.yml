@@ -1,0 +1,52 @@
+name: Pages
+
+# Publie SIGMA52-hors-ligne.html (copie autonome, polices intégrées) comme index.html de la branche gh-pages.
+# Les reconstructions poussées par les calculs GitHub ne déclenchent pas « push » : on republie après eux.
+on:
+  push:
+    branches: [main]
+    paths: [SIGMA52-hors-ligne.html]
+  workflow_run:
+    workflows: ['Bibliothèque de flops et Table live', 'Simulations blackjack']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    name: Publier la démonstration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Préparer le site
+        run: |
+          mkdir _site
+          cp SIGMA52-hors-ligne.html _site/index.html
+          touch _site/.nojekyll
+      - name: Pousser _site/ sur gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          SHA=$(git rev-parse HEAD)
+          cd _site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publication de ${SHA::7}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" gh-pages
