@@ -34,8 +34,7 @@ jobs:
           persist-credentials: false
       - name: Préparer le site
         run: |
-          mkdir _site
-          cp SIGMA52-hors-ligne.html _site/index.html
+          node tools/publier.mjs SIGMA52-hors-ligne.html _site/index.html
           touch _site/.nojekyll
       - name: Pousser _site/ sur gh-pages
         env:

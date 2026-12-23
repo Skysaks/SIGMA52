@@ -20,6 +20,8 @@ Hors périmètre : la plateforme d'hébergement de la page publiée et les sites
 
 ## Ce qui est déjà en place
 
+- **Politique de sécurité (CSP) sur la version publiée** : la page ne peut ni charger ni envoyer quoi que ce soit ;
+  même en cas d'injection, aucune donnée locale ne partirait vers un serveur.
 - **Copie hors ligne sans aucune requête réseau**, polices comprises.
 - **Historiques et sauvegardes importés traités comme non fiables** : lus comme du texte, jamais exécutés ;
   un format non reconnu est signalé à l'écran.
