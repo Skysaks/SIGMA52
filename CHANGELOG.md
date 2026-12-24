@@ -2,6 +2,13 @@
 
 Versions du labo, de la plus récente à la plus ancienne. Les limites qui restent sont décrites dans le [README](README.md#limites-connues).
 
+## v28.1 — 24 décembre 2026
+
+### Modifié
+
+- La page en ligne embarque ses polices comme la copie hors ligne : aucune requête vers un autre site.
+- Le bandeau touche les bords de l'écran (une marge blanche l'entourait).
+
 ## v28
 
 ### Ajouté
