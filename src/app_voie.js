@@ -88,7 +88,7 @@
 
   let flashT = null; function flash(ok, q) { flashT = { ok, t: ok ? 'Juste' : `Non : ${q.opts[q.best].l}`, at: Date.now() }; announce(flashT.t); }
   const flashHTML = () => (flashT && Date.now() - flashT.at < 1500 ? `<p class="vflash ${flashT.ok ? 'good' : 'bad'}">${esc(flashT.t)}</p>` : '');
-  X.vx = { get ses() { return ses; }, set ses(v) { ses = v; }, open, show, nextQ, st, save, announce, tableHTML: (T) => tableHTML(T), top: (p, l) => top(p, l), foot: (h, c) => foot(h, c), big: (a, l, e) => big(a, l, e), openGrid: () => openGrid(), pushGrid: () => pushGrid(), lineOf: (q) => lineOf(q), plur, dur, VIEW: {} };
+  X.vx = { get ses() { return ses; }, set ses(v) { ses = v; }, open, show, nextQ, st, save, announce, tableHTML: (T) => tableHTML(T), sr: (T) => tableSR(T), top: (p, l) => top(p, l), foot: (h, c) => foot(h, c), big: (a, l, e) => big(a, l, e), openGrid: () => openGrid(), pushGrid: () => pushGrid(), lineOf: (q) => lineOf(q), plur, dur, VIEW: {} };
   function endBlitz() { const s = st(); clearInterval(ses.iv); ses.phase = 'end'; const g = ses.good || 0; ses.rec = g > (s.blitz || 0); if (ses.rec) s.blitz = g; save(); }
 
   // ================= Radar à fish =================
@@ -222,17 +222,17 @@
     return N ? { t: N.t, d: N.why, act: N.act, btn: N.btn } : { t: 'Va jouer', d: '', act: 'vsheet', btn: 'Préparer ma session' };
   }
   ACT.vgoalgo = () => { const s = st(); s.goal = V.nextGoal(s) || s.goal; save(); ACT.vgo(); };
-  X.voieNext = nextStep;
+  X.voieNext = nextStep; let allSteps = false; ACT.vall = () => { allSteps = !allSteps; render(); };
   const seg = (act, cur, L, lab) => `<div class="seg" role="group" aria-label="${lab}">${L.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
   function homeHTML(old) {
     const s = st(), N = nextStep(), g = progress(), per = s.permis[s.goal], begun = Object.values(s.k).some((k) => k.n), nx = V.nextSkill(s), loop = per && X.loopCard ? X.loopCard() : '';
-    const step = (id, i) => { const k = V.byId[id], ok = V.done(s, id), cur = id === nx, c = cost(id); return `<li><button class="vstep ${ok ? 'ok' : cur ? 'cur' : ''}" data-act="vskill" data-id="${id}"><span class="vn">${ok ? ICO.ok : i + 1}</span><span class="vl"><b>${esc(k.t)}</b><span>${ok ? 'Validé' : s.k[id]?.n ? `Encore ${plur(V.left(k, s.k[id], s.start), 'réponse')} environ` : c ? rank(id) : k.kind === 'quiz' ? 'Questions courtes' : ['reg', 'mttpro', 'expert'].includes(k.route) && k.kind === 'gen' ? 'Corrigé au solveur' : 'Exercices'}</span></span>${ICO.go}</button></li>`; };
+    const step = (id, i) => { const k = V.byId[id], ok = V.done(s, id), cur = id === nx, c = cost(id); return `<li class="${Math.abs(i - Math.max(0, g.P.indexOf(nx)) - 0.5) < 2 ? 'near' : ''}"><button class="vstep ${ok ? 'ok' : cur ? 'cur' : ''}" data-act="vskill" data-id="${id}"><span class="vn">${ok ? ICO.ok : i + 1}</span><span class="vl"><b>${esc(k.t)}</b><span>${ok ? 'Validé' : s.k[id]?.n ? `Encore ${plur(V.left(k, s.k[id], s.start), 'réponse')} environ` : c ? rank(id) : k.kind === 'quiz' ? 'Questions courtes' : ['reg', 'mttpro', 'expert'].includes(k.route) && k.kind === 'gen' ? 'Corrigé au solveur' : 'Exercices'}</span></span>${ICO.go}</button></li>`; };
     return `<section class="vhome"><h1>${esc(N.t)}</h1><p class="lead">${esc(N.d)}</p>
       <div class="row vcta">${big(N.act, N.btn, 'id="vmain"')}${!per && nx ? `<button class="btn xl ghost" data-act="vexam">Passer le permis directement</button>` : per && N.act !== 'vsheet' ? '<button class="btn xl ghost" data-act="vsheet">Fiche de session</button>' : ''}</div>
       ${!per || !g.d || g.d < g.P.length ? `<div class="vseg" role="img" aria-label="${g.d} compétences validées sur ${g.P.length}">${g.P.map((id) => `<i class="${V.done(s, id) ? 'on' : id === nx ? 'cur' : ''}"></i>`).join('')}</div>` : ''}</section>
       <section class="vset"><div><h2>Où veux-tu jouer ?</h2>${seg('vgoal', s.goal, [['cash', 'Cash en ligne'], ['tournoi', 'Tournois'], ['expresso', 'Expresso'], ['live', 'Casino']], 'Terrain')}${seg('vgoal', s.goal, [['reg', 'Régulier'], ['mttpro', 'Tournoi avancé'], ['expert', 'Expert']], 'Aller plus loin')}<p class="note">${esc(V.ROUTES[s.goal].d)}</p></div>
       ${begun ? '' : `<div><h2>Tu pars de</h2>${seg('vstart', s.start, [['zero', 'Zéro'], ['bases', 'Je connais les bases']], 'Niveau de départ')}<p class="note">${s.start === 'zero' ? 'On commence par les règles.' : 'Trois bonnes réponses suffisent pour passer ce que tu sais déjà.'}</p></div>`}</section>
-      ${loop}<section class="vpath"><h2>Le chemin</h2><ol>${g.P.map(step).join('')}<li><button class="vstep ${per ? 'ok' : !nx ? 'cur' : ''}" data-act="${per ? 'vsheet' : 'vexam'}"><span class="vn">${per ? ICO.ok : '★'}</span><span class="vl"><b>${GOAL_T[s.goal]}</b><span>${per ? 'Obtenu, voir la fiche de session' : `${V.EXAM[s.goal].n} décisions, ${V.EXAM[s.goal].need} justes`}</span></span>${ICO.go}</button></li></ol></section>
+      ${loop}${X.vx.read ? X.vx.read(s) : ''}<section class="vpath${allSteps ? ' all' : ''}"><h2>Le chemin</h2><ol>${g.P.map(step).join('')}<li><button class="vstep ${per ? 'ok' : !nx ? 'cur' : ''}" data-act="${per ? 'vsheet' : 'vexam'}"><span class="vn">${per ? ICO.ok : '★'}</span><span class="vl"><b>${GOAL_T[s.goal]}</b><span>${per ? 'Obtenu, voir la fiche de session' : `${V.EXAM[s.goal].n} décisions, ${V.EXAM[s.goal].need} justes`}</span></span>${ICO.go}</button></li></ol><button class="btn ghost vall" data-act="vall" aria-expanded="${allSteps}">${allSteps ? 'Réduire' : `Voir les ${g.P.length} étapes`}</button></section>
       ${X.vx.tiles ? X.vx.tiles(s) : ''}
       <details class="vlab"${s.lab ? ' open' : ''} id="vlab"><summary>Tableau de bord complet : plan du jour, révisions, programme, bankroll</summary><div class="vlabin">${s.lab ? old() : ''}</div></details>`;
   }

@@ -2,6 +2,17 @@
 
 Versions du labo, de la plus récente à la plus ancienne. Les limites qui restent sont décrites dans le [README](README.md#limites-connues).
 
+## v31 — 31 décembre 2026
+
+### Ajouté
+
+- **Dans le coup** : six mains jouées en pensant dans l'ordre (vois, comprends, compare, agis, conclus). Ce qu'il tient est déduit de son type et de tout ce qu'il a fait ; tes chances sont calculées contre ces mains-là ; ses cartes sont montrées à la fin. Une étape réussie s'efface peu à peu, une étape ratée revient.
+- **Motifs éclair** : 58 motifs de cartes (mains, tirages, tableaux, carte qui tombe, meilleure main possible), exemples tirés au hasard sans fin.
+- **Habitudes de jeu** : 193 lignes de jeu par type de joueur, mesurées sur 1,8 million de mains simulées (`tools/build_habits.js`), avec la conclusion à en tirer.
+- **Comportements** : 24 signes (tailles, rythme, gestes, paroles, en ligne), chacun avec sa sûreté. Tirés de l'expérience des joueurs, pas mesurés.
+- **Album** : tout ce qui se reconnaît, ce que ça vaut, et ton niveau. Les abattages de tes vraies mains importées s'y comptent, ligne par ligne.
+- Ordre des essais selon la justesse et la vitesse ; un motif devient automatique après trois réponses justes et rapides de suite, puis revient à 1, 4, 10 et 30 jours.
+
 ## v30 — 31 décembre 2026
 
 ### Ajouté
