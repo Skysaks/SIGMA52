@@ -5,7 +5,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: [SIGMA52-hors-ligne.html]
+    paths: [SIGMA52-hors-ligne.html, 'web/**', tools/publier.mjs]
   workflow_run:
     workflows: ['Bibliothèque de flops et Table live', 'Simulations blackjack']
     types: [completed]

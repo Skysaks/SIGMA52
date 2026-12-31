@@ -1,5 +1,5 @@
 // Application installable : la page est lue sur le réseau quand il répond, sinon dans la copie gardée sur l'appareil.
-// Aucune donnée personnelle ne passe ici : la progression reste dans le stockage du navigateur.
+// Page, manifeste et icônes seulement. Aucune donnée personnelle ne passe ici : la progression reste dans le stockage du navigateur.
 const CACHE = 'sigma52', FILES = ['./', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
