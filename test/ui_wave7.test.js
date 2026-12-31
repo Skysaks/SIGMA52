@@ -11,7 +11,7 @@ const NEW = ['petitesmises', 'face_xr', 'bvb_post', 'ante_straddle', 'protection
     const p = await b.newPage({ viewport: vp, colorScheme: scheme });
     p.on('pageerror', (e) => errs.push(name + ' ' + e.message));
     p.on('console', (m) => m.type() === 'error' && !/fonts\.g|ERR_TUNNEL|ERR_PROXY|Failed to load resource/.test(m.text()) && errs.push(name + ' console ' + m.text()));
-    await p.goto('file://' + path.resolve(__dirname, '../sigma52.html')); await p.waitForTimeout(300);
+    await p.goto('file://' + path.resolve(__dirname, '../sigma52.html')); await p.waitForTimeout(300); await p.evaluate(() => { window.__S52.state.voie.lab = true; window.__S52.Store.save('voie'); window.__S52.render(); });
     const over = async (t) => { const [sw, iw] = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); if (sw > iw + 1) errs.push(`${name} ${t} débordement ${sw}>${iw}`); };
     const has = async (sel) => (await p.locator(sel).count()) > 0;
     const tool = async (k) => { await p.evaluate((x) => { window.__S52.setTool(x); window.__S52.go('outils'); }, k); await p.waitForTimeout(80); };

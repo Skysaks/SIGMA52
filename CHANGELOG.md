@@ -2,6 +2,25 @@
 
 Versions du labo, de la plus récente à la plus ancienne. Les limites qui restent sont décrites dans le [README](README.md#limites-connues).
 
+## v29 — 31 décembre 2026
+
+### Ajouté
+
+- **Voie rapide** (`src/voie.js`, `src/app_voie.js`) : de zéro à la première table par le chemin le plus court. 11 compétences pour le cash en ligne, 5 de plus pour les tournois, 4 pour le casino ou le club. Une leçon d'une minute, puis des décisions tirées de vraies mains simulées ; la maîtrise est estimée réponse par réponse (Bayesian Knowledge Tracing) et la compétence se valide toute seule. Rappels à 1, 3, 8, 21 et 60 jours, erreurs rejouées.
+- **Permis de jouer** : 25 à 30 décisions sans correction, une erreur grave au plus. Raté, seuls les points faibles repassent à l'entraînement. Réussi, une fiche de session donne la limite, la cave et l'arrêt.
+- **Trouver le fish** (`src/fishradar.js`) : une table de cinq joueurs, le désigner le plus tôt possible d'après ses actions ; correction par probabilités bayésiennes.
+- **Méthode SIGMA** (`src/playbook.js`) : stratégie courte, faite de règles à retenir, qui corrige les exercices. `tools/measure_playbook.js` rejoue la même stratégie avec une erreur à la fois : l'ordre des leçons vient de ces mesures.
+- **Tapis ou couché de 2 à 9 joueurs** (`src/pushfold.js`) : 4 à 15 bb, avec ou sans ante.
+- Les mains importées rouvrent les compétences où elles montrent une fuite.
+
+### Modifié
+
+- **Accueil** : une action, un temps restant estimé, un chemin. L'ancien tableau de bord reste entier dans un volet.
+- **Interface** : police système, en-tête translucide, surfaces plus calmes, séance en plein écran jouable au clavier (1 à 4, Entrée, Échap).
+- **Accessibilité** : 0 défaut axe-core (WCAG 2.2 A et AA) sur tous les onglets à 1280 et 390 px, contre 180 en v28.1 ; focus conservé après chaque action, cartes lues en français (« as de pique »), taille du texte réglable, lien d'évitement, tableaux défilables au clavier.
+- **Évaluateur de mains** réécrit : 0 écart avec l'ancien sur 4,5 millions de mains ; équité exacte trois fois plus rapide, simulateur de table environ 1,5 fois.
+- Studio : l'image se télécharge tout de suite (jusqu'à 7 s d'attente auparavant pendant l'aperçu animé).
+
 ## v28.1 — 24 décembre 2026
 
 ### Modifié

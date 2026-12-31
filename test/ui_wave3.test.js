@@ -52,7 +52,7 @@ const MOCK = (peer) => `(() => {
   const errs = [];
   for (const [name, vp, scheme] of [['desk', { width: 1280, height: 900 }, 'light'], ['mob', { width: 390, height: 844 }, 'dark']]) {
     const ctx = await b.newContext({ viewport: vp, colorScheme: scheme });
-    const mk = async (peer) => { const p = await ctx.newPage(); await p.addInitScript(MOCK(peer)); p.on('pageerror', (e) => errs.push(`${name}/${peer} ${e.message}`)); p.on('console', (m) => m.type() === 'error' && !/fonts\.g|ERR_/.test(m.text()) && errs.push(`${name}/${peer} console ${m.text()}`)); await p.goto('file://' + path.resolve(__dirname, '../sigma52.html')); await p.waitForTimeout(300); return p; };
+    const mk = async (peer) => { const p = await ctx.newPage(); await p.addInitScript(MOCK(peer)); p.on('pageerror', (e) => errs.push(`${name}/${peer} ${e.message}`)); p.on('console', (m) => m.type() === 'error' && !/fonts\.g|ERR_/.test(m.text()) && errs.push(`${name}/${peer} console ${m.text()}`)); await p.goto('file://' + path.resolve(__dirname, '../sigma52.html')); await p.waitForTimeout(300); await p.evaluate(() => { window.__S52.state.voie.lab = true; window.__S52.Store.save('voie'); window.__S52.render(); }); return p; };
     const p = await mk('alice');
     const over = async (pg, t) => { const [sw, iw] = await pg.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); if (sw > iw + 1) errs.push(`${name} ${t} débordement ${sw}>${iw}`); };
     const shot = async (pg, t) => { if (SHOTS) await pg.screenshot({ path: `${SHOTS}/w3-${name}-${t}.png`, fullPage: true }); };

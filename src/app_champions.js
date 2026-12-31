@@ -16,7 +16,7 @@
   const DISCLAIMER = 'Profils d\'adversaires construits par SIGMA 52 : des archétypes, pas des joueurs réels. Leurs statistiques sont mesurées sur les bots eux-mêmes.';
   const SUBS = [['styles', 'Adversaires'], ['atlas', 'Atlas des profils'], ['reco', 'Reconnaître un profil'], ['formats', 'Types de partie'], ['mystery', 'Défi mystère']];
   VIEWS.champions = () => head('Champions', 'Affronte les grands styles de jeu, apprends à les reconnaître et à t\'y adapter. ' + DISCLAIMER) +
-    `<div class="subtabs" role="tablist">${SUBS.map(([k, l]) => `<button class="chip" aria-pressed="${ch.sub === k}" data-act="chsub" data-s="${k}">${l}</button>`).join('')}</div>` +
+    `<div class="subtabs" role="group" aria-label="Sections">${SUBS.map(([k, l]) => `<button class="chip" aria-pressed="${ch.sub === k}" data-act="chsub" data-s="${k}">${l}</button>`).join('')}</div>` +
     (ch.sub === 'styles' ? stylesHTML() : ch.sub === 'atlas' ? atlasHTML() : ch.sub === 'reco' ? recoHTML() : ch.sub === 'formats' ? formatsHTML() : mysteryHTML());
   ACT.chsub = (t) => { ch.sub = t.dataset.s; render(); };
 

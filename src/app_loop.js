@@ -70,7 +70,7 @@
   X.stakeRule = stakeRule;
   const baseCar = VIEWS.carriere;
   if (baseCar) VIEWS.carriere = () => { const h = baseCar(), i = h.indexOf('</section>'); return i >= 0 ? h.slice(0, i + 10) + stakeHTML() + h.slice(i + 10) : stakeHTML() + h; };
-  X.loopCard = cardHTML; X.loopState = loopState;
+  X.loopCard = cardHTML; X.loopState = loopState; X.loopNext = next;
   ACT.loopreview = () => { X.setAnSub?.('review'); go('analyse'); };
   ACT.loopimport = () => { X.setAnSub?.('import'); go('analyse'); };
   ACT.loopplay = () => go('journal');

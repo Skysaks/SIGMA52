@@ -328,7 +328,7 @@
   VIEWS.amis = () => {
     initShared();
     if (SH.db && SH.uid && state.progress.sharePub && !SH.autoPub) { SH.autoPub = true; publish(); }
-    const tabs = `<div class="subtabs" role="tablist">${[['jeu', 'Partie en ligne'], ['direct', 'Étude en direct'], ['ligue', 'Classement et ligue'], ['groupe', 'Groupe d\'étude']].map(([k, l]) => `<button class="chip" aria-pressed="${sub === k}" data-act="amsub" data-s="${k}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="subtabs" role="group" aria-label="Sections">${[['jeu', 'Partie en ligne'], ['direct', 'Étude en direct'], ['ligue', 'Classement et ligue'], ['groupe', 'Groupe d\'étude']].map(([k, l]) => `<button class="chip" aria-pressed="${sub === k}" data-act="amsub" data-s="${k}">${l}</button>`).join('')}</div>`;
     const sharedOk = SH.db && SH.uid;
     const body = sub === 'jeu' ? (ng.phase === 'table' ? tableHTML() : lobbyHTML()) : sub === 'direct' ? liveStudyHTML() : !SH.tried ? '<p class="note">Connexion…</p>' : !sharedOk ? offline() : sub === 'ligue' ? boardHTML() : studyHTML();
     return head('Entre amis', 'Jouer ensemble à distance en jetons sans valeur, se comparer, étudier des mains à plusieurs. Rien ici ne touche à l\'argent ni à une room.') + tabs + body + (SH.err ? `<p class="note" style="color:var(--bad)">${esc(SH.err)}</p>` : '');

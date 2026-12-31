@@ -995,7 +995,9 @@
   const pngOf = (c) => new Promise((res) => c.toBlob((b) => (b ? b.arrayBuffer().then((a) => res(new Uint8Array(a))) : res(null)), IMG()[0], IMG()[2]));
   const txt = (s) => new TextEncoder().encode(s);
   const tick = () => new Promise((r) => setTimeout(r, 0));
-  ACT.stpng = () => { const cv = $('#stc'); draw(cv); cv.toBlob((b) => b && download(b, fname(st.frame) + '.' + IMG()[1]), IMG()[0], IMG()[2]); if (st.guides) setTimeout(() => guides(cv), 0); };
+  // toBlob attend un temps mort du navigateur (jusqu'à 7 s pendant l'aperçu animé) : conversion immédiate à la place.
+  const blobNow = (cv, type, q) => { const d = cv.toDataURL(type, q), s = atob(d.slice(d.indexOf(',') + 1)), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Blob([u], { type: d.slice(5, d.indexOf(';')) }); };
+  ACT.stpng = () => { const cv = $('#stc'); draw(cv); download(blobNow(cv, IMG()[0], IMG()[2]), fname(st.frame) + '.' + IMG()[1]); if (st.guides) setTimeout(() => guides(cv), 0); };
   // Toutes les images de l'élément courant, avec sa légende et son script, dans un dossier.
   async function itemFiles(prefix, files) {
     const n = countFrames(), c = document.createElement('canvas');

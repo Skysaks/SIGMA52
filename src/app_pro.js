@@ -28,7 +28,7 @@
     return xp;
   };
   const DIV_COL = ['#A8714A', '#9AA3AD', '#C9A227', '#5FA3A8', '#7C6CD6'];
-  const divBadge = (div) => `<span class="pill" style="border-color:${DIV_COL[div]};color:${DIV_COL[div]};font-weight:600">${PR.DIVS[div]}</span>`;
+  const divBadge = (div) => `<span class="pill" style="border:2px solid ${DIV_COL[div]};color:var(--ink);font-weight:600">${PR.DIVS[div]}</span>`;
   function weekEnds() { const d = new Date(), left = (1 - PR.weekFrac(d)) * 168; return left >= 24 ? `${Math.floor(left / 24)} j ${Math.round(left % 24)} h` : `${Math.max(1, Math.round(left))} h`; }
   function noticeHTML(L) {
     const n = L.notice; if (!n) return '';
@@ -63,7 +63,7 @@
   function medalHTML() {
     const s = X.streak ? X.streak() : 0, m = PR.medalOf(s);
     const col = { Bronze: DIV_COL[0], Argent: DIV_COL[1], Or: DIV_COL[2] };
-    return `<span class="pill" ${m.got ? `style="border-color:${col[m.got]};color:${col[m.got]};font-weight:600"` : ''}>Série ${s} j${m.got ? ' · médaille ' + m.got : ''}</span>${m.next ? `<span class="note">${m.next.name} dans ${m.next.left} jour${m.next.left > 1 ? 's' : ''}</span>` : ''}`;
+    return `<span class="pill" ${m.got ? `style="border:2px solid ${col[m.got]};color:var(--ink);font-weight:600"` : ''}>Série ${s} j${m.got ? ' · médaille ' + m.got : ''}</span>${m.next ? `<span class="note">${m.next.name} dans ${m.next.left} jour${m.next.left > 1 ? 's' : ''}</span>` : ''}`;
   }
   const baseProfil = VIEWS.profil;
   VIEWS.profil = () => {

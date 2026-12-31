@@ -19,6 +19,11 @@
   }
   ACT.theme = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; try { localStorage.setItem('sigma52.theme', theme); } catch (e) { /* ignoré */ } applyTheme(); X.AFTER[X.getTab()]?.(); };
   applyTheme();
+  // Taille du texte : trois crans, gardés sur l'appareil.
+  const ZOOMS = [1, 1.15, 1.3]; let zoom = 1; try { zoom = +localStorage.getItem('sigma52.zoom') || 1; } catch (e) { /* stockage indisponible */ }
+  function applyZoom() { document.documentElement.style.setProperty('--zoom', zoom); const b = $('#zoomBtn'); if (b) { const l = `Taille du texte : ${Math.round(zoom * 100)} % (changer)`; b.setAttribute('aria-label', l); b.title = l; } }
+  ACT.zoom = () => { zoom = ZOOMS[(ZOOMS.indexOf(zoom) + 1) % 3]; try { localStorage.setItem('sigma52.zoom', zoom); } catch (e) { /* ignoré */ } applyZoom(); };
+  applyZoom();
 
   // ---------------- Recherche globale ----------------
   function entries() {

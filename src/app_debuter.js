@@ -334,7 +334,7 @@
   VIEWS.debuter = () => {
     const due = carnetDue().length;
     return head('Débuter', 'La feuille de route du débutant : 12 semaines pour apprendre, mesurer et se protéger, avec un carnet de décisions et des garde-fous calculés sur ton Journal.') +
-      `<div class="subtabs" role="tablist">${SUBS.map(([k, l]) => `<button class="chip" aria-pressed="${sub === k}" data-act="dbsub" data-v="${k}">${l}${k === 'carnet' && due ? ` (${due})` : ''}${k === 'prog' ? ` (${progressAll()}/36)` : ''}</button>`).join('')}</div>` +
+      `<div class="subtabs" role="group" aria-label="Sections">${SUBS.map(([k, l]) => `<button class="chip" aria-pressed="${sub === k}" data-act="dbsub" data-v="${k}">${l}${k === 'carnet' && due ? ` (${due})` : ''}${k === 'prog' ? ` (${progressAll()}/36)` : ''}</button>`).join('')}</div>` +
       (sub === 'start' ? startHTML() : sub === 'prog' ? progHTML() : sub === 'carnet' ? carnetHTML() : sub === 'capital' ? capitalHTML() : sub === 'maths' ? mathsHTML() : sub === 'bilan' ? bilanHTML() : resHTML());
   };
   // Aujourd'hui : rappel des mains du carnet à revoir et de la semaine en cours.

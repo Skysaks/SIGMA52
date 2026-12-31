@@ -20,38 +20,42 @@
     if ((m & 0b1000000001111) === 0b1000000001111) return 3; // roue A-2-3-4-5
     return -1;
   }
-  const topBits = (m, n) => { const out = []; for (let r = 12; r >= 0 && out.length < n; r--) if (m & (1 << r)) out.push(r); return out; };
-  const pack = (cat, ks) => { let v = cat; for (let i = 0; i < 5; i++) v = v * 16 + (ks[i] ?? 0); return v; };
 
   // Valeur d'une main de 5 à 7 cartes : plus grand = meilleur. Catégorie = Math.floor(v / 16**5).
-  // Version sans allocation (tableaux réutilisés) : mêmes valeurs que l'implémentation de référence, 3 à 5 fois plus rapide.
-  const CNT = new Int8Array(13), SM = new Int32Array(4), SC = new Int8Array(4);
+  // Masques de rangs (au moins 1, 2, 3, 4 exemplaires) et tables précalculées de 8 192 entrées : aucune boucle sur les rangs.
+  // Mêmes valeurs que l'implémentation de référence (test/engine.test.js), environ 2 fois plus rapide que la version précédente.
   const P5 = 1048576, P4 = 65536, P3 = 4096, P2 = 256, P1 = 16;
-  function top5(m, n) { // les n plus hauts rangs du masque, empaquetés en base 16 sur 5 positions
-    let v = 0, k = 0;
-    for (let r = 12; r >= 0 && k < n; r--) if (m & (1 << r)) { v = v * 16 + r; k++; }
+  const T5 = new Int32Array(8192), T3 = new Int32Array(8192), T2 = new Int32Array(8192), HI = new Int8Array(8192), STR = new Int8Array(8192);
+  for (let m = 0; m < 8192; m++) {
+    let v = 0, k = 0; HI[m] = -1; STR[m] = straightHigh(m);
+    for (let r = 12; r >= 0 && k < 5; r--) if (m & (1 << r)) { if (HI[m] < 0) HI[m] = r; v = v * 16 + r; k++; if (k === 2) T2[m] = v * P3; if (k === 3) T3[m] = v * P2; }
+    if (k < 2) T2[m] = v * P4; if (k < 3) T3[m] = v * (k === 2 ? P3 : P4);
     for (; k < 5; k++) v *= 16;
-    return v;
+    T5[m] = v;
   }
+  const SM = new Int32Array(4);
   function evaluate(cards) {
-    CNT.fill(0); SM[0] = SM[1] = SM[2] = SM[3] = 0; SC[0] = SC[1] = SC[2] = SC[3] = 0;
-    let mask = 0;
-    for (let i = 0; i < cards.length; i++) { const c = cards[i], r = c >> 2, s = c & 3; CNT[r]++; mask |= 1 << r; SM[s] |= 1 << r; SC[s]++; }
-    for (let s = 0; s < 4; s++) if (SC[s] >= 5) {
-      const sf = straightHigh(SM[s]);
-      if (sf >= 0) return 8 * P5 + sf * P4;
-      return 5 * P5 + top5(SM[s], 5);
+    SM[0] = SM[1] = SM[2] = SM[3] = 0;
+    let m = 0, p = 0, t = 0, q = 0, sc = 0;
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i], b = 1 << (c >> 2), s = c & 3;
+      q |= t & b; t |= p & b; p |= m & b; m |= b; SM[s] |= b; sc += 1 << (s << 2);
     }
-    let q = -1, t1 = -1, t2 = -1, p1 = -1, p2 = -1;
-    for (let r = 12; r >= 0; r--) { const n = CNT[r]; if (n === 4) { if (q < 0) q = r; } else if (n === 3) { if (t1 < 0) t1 = r; else if (t2 < 0) t2 = r; } else if (n === 2) { if (p1 < 0) p1 = r; else if (p2 < 0) p2 = r; } }
-    if (q >= 0) { let k = -1; for (let r = 12; r >= 0; r--) if (r !== q && (mask & (1 << r))) { k = r; break; } return 7 * P5 + q * P4 + (k < 0 ? 0 : k) * P3; }
-    if (t1 >= 0 && (t2 >= 0 || p1 >= 0)) { const sec = t2 >= 0 ? Math.max(t2, p1) : p1; return 6 * P5 + t1 * P4 + sec * P3; }
-    const st = straightHigh(mask);
-    if (st >= 0) return 4 * P5 + st * P4;
-    if (t1 >= 0) return 3 * P5 + t1 * P4 + top5(mask & ~(1 << t1), 2) / P1;
-    if (p2 >= 0) { let k = 0; for (let r = 12; r >= 0; r--) if (r !== p1 && r !== p2 && (mask & (1 << r))) { k = r; break; } return 2 * P5 + p1 * P4 + p2 * P3 + k * P2; }
-    if (p1 >= 0) return 1 * P5 + p1 * P4 + top5(mask & ~(1 << p1), 3) / P1;
-    return top5(mask, 5);
+    const fl = (sc + 0x3333) & 0x8888; // une couleur compte au moins 5 cartes
+    if (fl) {
+      const sm = SM[fl === 0x8 ? 0 : fl === 0x80 ? 1 : fl === 0x800 ? 2 : 3], sf = STR[sm];
+      return sf >= 0 ? 8 * P5 + sf * P4 : 5 * P5 + T5[sm];
+    }
+    if (q) { const r = HI[q], k = HI[m & ~(1 << r)]; return 7 * P5 + r * P4 + (k < 0 ? 0 : k) * P3; }
+    if (t) { const r = HI[t], o = p & ~(1 << r); if (o) return 6 * P5 + r * P4 + HI[o] * P3; }
+    if (STR[m] >= 0) return 4 * P5 + STR[m] * P4;
+    if (t) { const r = HI[t]; return 3 * P5 + r * P4 + T2[m & ~(1 << r)] / P1; }
+    if (p) {
+      const a = HI[p], o = p & ~(1 << a);
+      if (o) { const b2 = HI[o], k = HI[m & ~(1 << a) & ~(1 << b2)]; return 2 * P5 + a * P4 + b2 * P3 + (k < 0 ? 0 : k) * P2; }
+      return P5 + a * P4 + T3[m & ~(1 << a)] / P1;
+    }
+    return T5[m];
   }
   const category = (v) => Math.floor(v / 1048576);
   const categoryName = (v) => CAT_FR[category(v)];
@@ -139,10 +143,13 @@
     const eq = new Array(n).fill(0), win = new Array(n).fill(0), tie = new Array(n).fill(0);
     const need = 5 - board.length;
     let total = 0;
+    // Sans allocation : une main de 7 cartes et une liste de gagnants réutilisées à chaque board.
+    const buf = new Array(7), wins = new Int32Array(n);
     const score = (hands, full) => {
-      let best = -1, winners = [];
-      for (let i = 0; i < n; i++) { const v = evaluate([hands[i][0], hands[i][1], ...full]); if (v > best) { best = v; winners = [i]; } else if (v === best) winners.push(i); }
-      for (const w of winners) { eq[w] += 1 / winners.length; if (winners.length === 1) win[w]++; else tie[w]++; }
+      let best = -1, nw = 0;
+      for (let k = 0; k < 5; k++) buf[2 + k] = full[k];
+      for (let i = 0; i < n; i++) { buf[0] = hands[i][0]; buf[1] = hands[i][1]; const v = evaluate(buf); if (v > best) { best = v; wins[0] = i; nw = 1; } else if (v === best) wins[nw++] = i; }
+      for (let k = 0; k < nw; k++) { const w = wins[k]; eq[w] += 1 / nw; if (nw === 1) win[w]++; else tie[w]++; }
       total++;
     };
     // Exact si mains connues et peu de tirages restants (flop ou plus tard).
@@ -150,8 +157,11 @@
       const deck = []; for (let c = 0; c < 52; c++) if (!known.has(c)) deck.push(c);
       const hands = players.map((p) => p.hand);
       if (need === 0) score(hands, board);
-      else if (need === 1) for (const c of deck) score(hands, [...board, c]);
-      else for (let i = 0; i < deck.length; i++) for (let j = i + 1; j < deck.length; j++) score(hands, [...board, deck[i], deck[j]]);
+      else {
+        const f = board.slice();
+        if (need === 1) for (const c of deck) { f[4] = c; score(hands, f); }
+        else for (let i = 0; i < deck.length; i++) { f[3] = deck[i]; for (let j = i + 1; j < deck.length; j++) { f[4] = deck[j]; score(hands, f); } }
+      }
       return { equity: eq.map((x) => x / total), win: win.map((x) => x / total), tie: tie.map((x) => x / total), n: total, exact: true };
     }
     const pools = players.map((p) => p.hand ? null : p.combos.filter((c) => !known.has(c[0]) && !known.has(c[1])));

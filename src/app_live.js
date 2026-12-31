@@ -72,7 +72,7 @@
       <p>Il est <strong>interdit</strong> au casino, en club et en ligne : c'est de l'aide en temps réel, sanctionnée par exclusion, fermeture de compte et confiscation des gains.</p>
       <div class="row"><button class="btn primary" data-act="lvok">Partie amicale, tout le monde est d'accord</button></div></section>`;
     return (lv.discret ? '' : head('Table live', 'Parties amicales, joueurs d\'accord. Décision en quelques touches avec EV de chaque option, range adverse, joueurs de la table, soirée, entraînement, minuteur.') +
-      `<div class="subtabs" role="tablist">${SUBS.map(([k, l]) => `<button class="chip" aria-pressed="${lv.sub === k}" data-act="lvsub" data-s="${k}">${l}</button>`).join('')}</div>`) +
+      `<div class="subtabs" role="group" aria-label="Sections">${SUBS.map(([k, l]) => `<button class="chip" aria-pressed="${lv.sub === k}" data-act="lvsub" data-s="${k}">${l}</button>`).join('')}</div>`) +
       ({ decision: decisionHTML, table: playersHTML, soiree: soireeHTML, drill: drillHTML, timer: timerHTML, prep: prepHTML }[lv.sub] || decisionHTML)();
   };
   ACT.lvok = () => { lv.consent = true; ls.set('consent', true); render(); };

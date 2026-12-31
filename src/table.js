@@ -196,7 +196,7 @@
         p.stack -= add; p.put = to; p.total += add; if (p.stack <= 1e-9) p.allin = true;
         this.lines.push(wasBet ? `${p.name} bets ${add.toFixed(2)}€${p.allin ? ' and is all-in' : ''}` : `${p.name} raises ${(to - this.cur).toFixed(2)}€ to ${to.toFixed(2)}€${p.allin ? ' and is all-in' : ''}`);
         if (to > this.cur) { this.cur = to; this.acted = new Set(); this.raises++; this.lastAggr = i; }
-        rec.size = add / Math.max(pot0, 1e-9);
+        rec.size = add / Math.max(pot0, 1e-9); rec.to = to;
       }
       rec.final = p.inHand ? type : 'fold';
       p.acts.push(rec); this.seq.push({ i, street: rec.street, final: rec.final });

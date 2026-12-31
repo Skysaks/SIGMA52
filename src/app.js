@@ -23,6 +23,7 @@
     library: { hands: [] },
     mental: { triggers: [], custom: [], fiches: {}, zones: {}, stop: 'net', checkins: [] },
     debuter: {},
+    voie: {},
   };
   const state = JSON.parse(JSON.stringify(DEF));
   const Store = {
@@ -57,8 +58,10 @@
 
   // ---------- Rendu commun ----------
   const SUITCLS = ['s', 'h', 'd', 'c'];
-  const cardHTML = (c, sm) => `<span class="cd ${SUITCLS[c & 3]}${sm ? ' sm' : ''}" aria-label="${E.cardStr(c)}">${E.RANKS[c >> 2].replace('T', '10')}<i>${E.SUIT_SYM[E.SUITS[c & 3]]}</i></span>`;
-  const backHTML = (sm) => `<span class="cd back${sm ? ' sm' : ''}" aria-label="carte cachée"></span>`;
+  const RANK_FR = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'valet', 'dame', 'roi', 'as'], SUIT_FR = { s: 'pique', h: 'cœur', d: 'carreau', c: 'trèfle' };
+  const cardName = (c) => `${RANK_FR[c >> 2]} de ${SUIT_FR[E.SUITS[c & 3]]}`;
+  const cardHTML = (c, sm) => `<span class="cd ${SUITCLS[c & 3]}${sm ? ' sm' : ''}" role="img" aria-label="${cardName(c)}">${E.RANKS[c >> 2].replace('T', '10')}<i>${E.SUIT_SYM[E.SUITS[c & 3]]}</i></span>`;
+  const backHTML = (sm) => `<span class="cd back${sm ? ' sm' : ''}" role="img" aria-label="carte cachée"></span>`;
   const cardsHTML = (cs, sm) => `<div class="cards">${cs.map((c) => cardHTML(c, sm)).join('')}</div>`;
   const statOf = (t) => state.progress.stats[t] || { ok: 0, n: 0 };
   const mastery = (t) => { const h = state.progress.hist[t] || []; return h.length ? h.reduce((a, b) => a + b, 0) / h.length : null; };
@@ -114,7 +117,14 @@
     if (bn) bn.innerHTML = GROUPS.map(([k, l]) => `<button data-group="${k}" aria-current="${k === g[0] ? 'page' : 'false'}">${ICON[k] || ''}<span>${l}</span>${k === 'apprendre' && due ? '<i class="dot"></i>' : ''}</button>`).join('');
   }
   const VIEWS = {}, AFTER = {};
-  function render() { renderTabs(); $('#view').innerHTML = VIEWS[tab](); AFTER[tab]?.(); }
+  // Le contenu est redessiné en entier : on rend le focus au même bouton ou champ, sinon le clavier et les lecteurs d'écran repartent du début.
+  const focusKey = (el) => el && el !== document.body && $('#view').contains(el) ? (el.id ? '#' + CSS.escape(el.id) : el.dataset && Object.keys(el.dataset).length ? el.tagName.toLowerCase() + Object.entries(el.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}="${CSS.escape(v)}"]`).join('') : null) : null;
+  // Tableaux plus larges que l'écran : atteignables et défilables au clavier.
+  function a11y() { document.querySelectorAll('#view .tw, #view pre.hh').forEach((el) => { if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) { el.tabIndex = 0; el.setAttribute('role', 'region'); if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'Tableau défilant'); } }); }
+  function render() {
+    const key = focusKey(document.activeElement); renderTabs(); document.body.dataset.view = tab; $('#view').innerHTML = VIEWS[tab](); AFTER[tab]?.(); a11y();
+    if (key && (document.activeElement === document.body || !document.activeElement)) { try { $(key, $('#view'))?.focus({ preventScroll: true }); } catch (e) { /* sélecteur impossible : rien à rendre */ } }
+  }
 
   // ---------- Bankroll ----------
   const bbOf = (stake) => { const m = /^NL\s*(\d+)$/i.exec(stake || ''); return m ? +m[1] / 100 : null; };
@@ -764,7 +774,7 @@
   // ---------- Extension et démarrage ----------
   window.__S52 = {
     E, C, K, S, SV, B, HH, TS, $, esc, fr, eur, sgn, pct, today, addDays, rand, state, Store, render, go, head, heat, grid169,
-    cardHTML, backHTML, cardsHTML, mastery, drawLines, journalStats, maxStake, bbOf, getAnRes: () => anRes, VIEWS, AFTER, TOOLVIEWS, TOOLS, ACT, ONCHANGE, ONINPUT, ONKEY, LINEUPS, runAnalysis,
+    cardHTML, cardName, backHTML, cardsHTML, mastery, drawLines, journalStats, maxStake, bbOf, getAnRes: () => anRes, VIEWS, AFTER, TOOLVIEWS, TOOLS, ACT, ONCHANGE, ONINPUT, ONKEY, LINEUPS, runAnalysis,
     getTab: () => tab, TABS, GROUPS, groupOf, ICON, setTool: (k) => { tool = k; }, setOpenMod: (id) => { openMod = id; qAns = {}; }, setSpotMode: (m) => { spotMode = m; daily = false; spot = null; },
     start() { render(); Store.init().then(render); },
   };
