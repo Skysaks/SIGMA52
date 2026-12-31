@@ -2,6 +2,20 @@
 
 Versions du labo, de la plus récente à la plus ancienne. Les limites qui restent sont décrites dans le [README](README.md#limites-connues).
 
+## v30 — 31 décembre 2026
+
+### Ajouté
+
+- **Quatre terrains de plus** : Expresso, puis trois niveaux pour continuer après le permis (Régulier, Tournoi avancé, Expert). 27 compétences nouvelles (47 en tout), chacune avec sa leçon, ses exercices et ses rappels ; sept permis ou niveaux.
+- **Exercices corrigés par le solveur** : ouvertures, défense, mise au flop selon le tableau, turn, river, pots sur-relancés, squeeze, 40 et 150 bb, tapis par-dessus. La part de chaque choix dans la solution s'affiche après la réponse. Les situations douteuses ou trop serrées ne sont pas posées.
+- **Session blanche** : 20 mains entières contre des adversaires sans étiquette (table de 6 ou table de casino), chaque décision notée, fish à désigner à la fin.
+- **Trois minutes** : série chronométrée, trois erreurs au plus. **Écoute** : leçons et questions à voix haute, mains libres. **Fiches** : toutes les règles sur une page, à copier ou imprimer. **Mon jeu** : réussite par place, par rue et par adversaire.
+- **Choisir sa table** : 48 tables simulées (25 000 mains chacune) ; la part de joueurs par flop suit le gain (corrélation 0,90), le pot moyen presque pas (0,15).
+- **Tirage adaptatif** : de deux exercices possibles, celui qui touche ton point faible est posé le plus souvent.
+- « Explique autrement » après une erreur, dans la page en ligne.
+- Ranges à trois joueurs et en tête-à-tête (`tools/build_spin.js`).
+- La démonstration s'installe comme une application et marche sans connexion (`web/`).
+
 ## v29 — 31 décembre 2026
 
 ### Ajouté

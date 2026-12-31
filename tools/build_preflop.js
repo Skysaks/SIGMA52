@@ -45,7 +45,7 @@ function buildTree(cfg) {
   const potOf = (inv) => inv.reduce((a, b) => a + b, 0) + ante.reduce((a, b) => a + b, 0);
   const fold = (inv, w) => mk({ t: 'fold', w, inv: inv.slice() });
   function show(inv, a, b, allin, level) {
-    const ip = postOrder(a) > postOrder(b) ? a : b, RO = cfg.ro || [0.72, 0.82, 0.9], ro = level >= 3 ? RO[2] : level === 2 ? RO[1] : RO[0];
+    const ip = cfg.hu ? 4 : postOrder(a) > postOrder(b) ? a : b, RO = cfg.ro || [0.72, 0.82, 0.9], ro = level >= 3 ? RO[2] : level === 2 ? RO[1] : RO[0];
     const [ra, rb] = allin ? ['x', 'x'] : [a === ip ? 1 : ro, b === ip ? 1 : ro];
     return mk({ t: 'show', a, b, inv: inv.slice(), pot: potOf(inv), A: shareMat(ra, rb), B: shareMat(rb, ra), allin });
   }
@@ -128,7 +128,7 @@ function buildTree(cfg) {
     return act(o, `v3:${POS[o]}:${POS[q]}`, `${POS[o]} face au 3-bet de ${POS[q]}`, acts);
   }
   const inv0 = [0, 0, 0, 0, 0.5, 1];
-  const root = rfi(0, inv0);
+  const root = rfi(cfg.from || 0, inv0); // from : premières places absentes (3 joueurs, tête-à-tête)
   for (const n of nodes) { n.reg = n.acts.map(() => new Float64Array(N)); n.sum = n.acts.map(() => new Float64Array(N)); }
   return { root, nodes, terms, ante, S };
 }

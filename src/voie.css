@@ -84,3 +84,20 @@ body[data-view="voie"] header.top, body[data-view="voie"] .bottomnav { display: 
 /* Champs hors formulaire : lisibles dans les deux thèmes. */
 select:not([class]) { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; }
 .bdg { opacity: 1; } .bdg:not(.on) b { color: var(--muted); font-weight: 500; } .bdg.on span { color: var(--ink); }
+/* v30 : modes d'entraînement */
+.vset .seg + .seg { margin-top: -2px; } .vmore { display: grid; gap: 12px; } .vtiles button { align-content: start; } .vtiles em { font-style: normal; font-size: 14px; font-weight: 600; color: var(--accent); }
+.vs.anon span { font-variant-numeric: tabular-nums; }
+.vflash { position: fixed; left: 50%; top: calc(58px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 4; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.18); font-weight: 700; padding: 6px 16px; border-radius: 99px; } .vflash.good { background: var(--good-bg); color: var(--good); } .vflash.bad { background: var(--bad-bg); color: var(--bad); }
+.vo .vf { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) var(--f), transparent var(--f)); border-radius: 6px; padding: 1px 6px; color: inherit; }
+.vopts.wide { grid-template-columns: 1fr; } .vopts.wide .vo { justify-content: start; text-align: left; padding: 10px 16px; } .vopts.wide .vo small { font-size: 14px; }
+.vxp { background: var(--surface); border-radius: 14px; padding: 12px 14px; } .vxb { justify-self: start; min-height: 44px; padding: 6px 0; }
+.vspark { width: 100%; height: 110px; } .vspark polyline { fill: none; stroke: var(--accent); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; } .vspark line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.vaud { min-height: 44vh; align-content: center; } .vaud .runq { font-size: clamp(24px, 4.4vw, 38px); line-height: 1.22; } .vauc { display: grid; grid-template-columns: 64px 1fr 64px 72px; gap: 8px; } .vauc .btn { padding: 0; }
+.vfiche details { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 0 16px; } .vfiche summary { padding: 14px 0; display: grid; gap: 3px; min-height: 44px; list-style: none; } .vfiche summary::-webkit-details-marker { display: none; } .vfiche summary span { color: var(--muted); font-size: 15px; } .vfiche details > :not(summary) { margin-bottom: 14px; }
+.vdays { display: flex; gap: 6px; height: 110px; } .vdays span { flex: 1; display: grid; grid-template-rows: 1fr auto; align-items: end; text-align: center; } .vdays i { display: block; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; } .vdays small { font-size: 12px; color: var(--muted); }
+.vlist { list-style: none; margin: 0; padding: 0; } .vlist li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); } .vlist small { display: block; color: var(--muted); font-size: 14px; }
+@media (max-width: 720px) { .vauc { grid-template-columns: 52px 1fr 52px 60px; } .seg button { font-size: 14px; padding: 6px 4px; } }
+@media print { header.top, .bottomnav, .runtop, .runact, .vfiche .btn { display: none !important; } body { background: #fff; color: #000; } .vfiche details { box-shadow: none; break-inside: avoid; } }
+.run > * { min-width: 0; } .run { grid-template-columns: minmax(0, 1fr); } .vtwo .btn { min-width: 0; padding-inline: 12px; } .vo .vf { white-space: nowrap; font-weight: 700; }
+.vbars li { grid-template-columns: minmax(130px, 250px) minmax(0, 1fr) 56px; } @media (max-width: 720px) { .vbars li { grid-template-columns: minmax(0, 1fr) 60px; } }
+@media (max-width: 720px) { .vtiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; } .vtiles button { padding: 14px; align-content: start; } .vtiles span, .vtiles em { font-size: 13px; line-height: 1.35; } }

@@ -19,7 +19,7 @@ let AXE = null; try { AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js
     };
     // Accueil : une seule action principale, tout tient dans moins de deux écrans de bureau.
     await check('accueil'); if ((await p.locator('.vhome .btn.primary').count()) !== 1) errs.push(name + ' accueil : une action principale attendue');
-    const h = await p.evaluate(() => document.body.scrollHeight); if (h > (name === 'desk' ? 1800 : 2500)) errs.push(`${name} accueil trop long : ${h}`);
+    const h = await p.evaluate(() => document.body.scrollHeight); if (h > (name === 'desk' ? 1800 : 2600)) errs.push(`${name} accueil trop long : ${h}`);
     await need('text=/Ta première table dans environ/', 'temps estimé absent');
     // Permis complet en jouant la réponse attendue, au clavier uniquement.
     await p.click('#vmain'); await need('.lesson', 'leçon absente'); await check('leçon');

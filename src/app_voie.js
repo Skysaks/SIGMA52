@@ -16,12 +16,12 @@
   // Table ovale vue de ta place : tu es en bas, la parole tourne dans le sens des aiguilles d'une montre.
   function tableHTML(T) {
     const n = T.seats.length, at = (i, rx, ry) => { const a = Math.PI / 2 + (i * 2 * Math.PI) / n; return `left:${(50 + rx * Math.cos(a)).toFixed(1)}%;top:${(50 + ry * Math.sin(a)).toFixed(1)}%`; };
-    const seats = T.seats.map((s, i) => `<div class="vs ${s.in ? '' : 'out'} ${i ? s.type : 'me'}" style="${at(i, n > 6 ? 41 : 39, 40)}">${i ? `<b>${esc(s.pos)}</b><span>${s.in ? esc(V.SHORT[s.type]) : 'couché'}</span>` : `<b>Toi</b><span>${esc(s.pos)}</span>`}<small>${fr(s.stack, s.stack % 1 ? 1 : 0)}</small>${s.bet > 0 ? `<i class="vb">${fr(s.bet, s.bet % 1 ? 1 : 0)}</i>` : ''}${i === T.button ? '<i class="vd">D</i>' : ''}</div>`).join('');
+    const seats = T.seats.map((s, i) => `<div class="vs ${s.in ? '' : 'out'} ${i ? (s.tag ? 'anon' : s.type) : 'me'}" style="${at(i, n > 6 ? 41 : 39, 40)}">${i ? `<b>${esc(s.pos)}</b><span>${!s.in ? 'couché' : s.tag ? esc(s.tag) : esc(V.SHORT[s.type])}</span>` : `<b>Toi</b><span>${esc(s.pos)}</span>`}<small>${fr(s.stack, s.stack % 1 ? 1 : 0)}</small>${s.bet > 0 ? `<i class="vb">${fr(s.bet, s.bet % 1 ? 1 : 0)}</i>` : ''}${i === T.button ? '<i class="vd">D</i>' : ''}</div>`).join('');
     return `<div class="vt" aria-hidden="true"><div class="vfelt"></div>${seats}
       <div class="vmid">${T.board.length ? `<div class="cards">${T.board.map((c) => cardHTML(c, true)).join('')}</div>` : ''}<span class="vpot">Pot ${esc(V.bbs(T.pot))}</span></div></div>`;
   }
   const say = (cs) => cs.map(X.cardName).join(', ');
-  function tableSR(T) { return `<p class="sr">Tu es ${T.pos}, avec ${say(T.hero)}. ${T.board.length ? `Tableau : ${say(T.board)}. ` : ''}Pot de ${V.bbs(T.pot)}. ${T.seats.slice(1).filter((s) => s.in).map((s) => `${s.pos}, ${V.SHORT[s.type]}, ${V.bbs(s.stack)}`).join(' ; ')}.</p>`; }
+  function tableSR(T) { return `<p class="sr">Tu es ${T.pos}, avec ${say(T.hero)}. ${T.board.length ? `Tableau : ${say(T.board)}. ` : ''}Pot de ${V.bbs(T.pot)}. ${T.seats.slice(1).filter((s) => s.in).map((s) => `${s.pos}, ${s.tag || V.SHORT[s.type]}, ${V.bbs(s.stack)}`).join(' ; ')}.</p>`; }
   const storyHTML = (S) => (S.length ? `<ol class="vh">${S.map(([a, b], i) => `<li class="${i === S.length - 1 ? 'now' : ''}"><b>${a}</b> ${esc(b)}</li>`).join('')}</ol>` : '<ol class="vh"><li class="now"><b>Avant le flop</b> Tu parles en premier.</li></ol>');
 
   // ================= Grilles =================
@@ -47,19 +47,21 @@
   function draw(id) {
     if (V.byId[id].kind === 'radar') return radarNew();
     if (ready && ready.id === id && ready.q) { const q = ready.q; ready = null; return q; }
-    const s = st(), seen = s.seen[id] || []; let q = null; for (let i = 0; i < 6 && !q; i++) q = V.make(id, { seen });
-    if (q && q.qi !== undefined) { s.seen[id] = seen.concat(q.qi).slice(-(V.QUIZ[id].length - 2)); } return q;
+    const s = st(), seen = s.seen[id] || []; let q = null; for (let i = 0; i < 6 && !q; i++) q = V.draw(id, s, { seen });
+    if (q && q.qi !== undefined && V.QUIZ[id]) { s.seen[id] = seen.concat(q.qi).slice(-(V.QUIZ[id].length - 2)); } return q;
   }
-  const prep = (id) => { ready = null; if (V.byId[id]?.kind === 'table') setTimeout(() => { if (ses && !ready) { try { ready = { id, q: V.make(id) }; } catch (e) { /* on générera à la demande */ } } }, 60); };
-  function ask(id, extra) { ses = { ...ses, phase: 'q', a: null, qid: id, q: null, ...extra }; ses.q = extra?.q || draw(id); tq = Date.now(); }
+  const prep = (id) => { ready = null; if (['table', 'gen'].includes(V.byId[id]?.kind)) setTimeout(() => { if (ses && !ready) { try { ready = { id, q: V.draw(id, st()) }; } catch (e) { /* on générera à la demande */ } } }, 60); };
+  function ask(id, extra) { ses = { ...ses, xp: '', phase: 'q', a: null, qid: id, q: null, ...extra }; ses.q = extra?.q || draw(id); tq = Date.now(); }
   // Question suivante : une fois sur cinq, une compétence déjà validée revient (l'alternance ancre mieux que le bloc).
   function nextQ() {
     const s = st();
+    if (ses.mode === 'sess') { const q = V.step(ses.S); if (!q) { ses.phase = 'who'; return; } return ask(q.skill, { q }); }
+    if (ses.mode === 'blitz') { if (Date.now() >= ses.t1 || ses.bad3 >= 3) return endBlitz(); return ask(ses.pool[(Math.random() * ses.pool.length) | 0], { q: null }); }
     if (ses.mode === 'exam') { if (ses.i >= ses.plan.length) return endExam(); return ask(ses.plan[ses.i], { q: null }); }
     if (ses.mode === 'recall') { if (ses.i >= ses.list.length) { ses.phase = 'end'; return; } const it = ses.list[ses.i]; return ask(it.id, { q: it.q || null, err: !!it.q, last: it.last }); }
     if (V.done(s, ses.id)) return advance();
     if (ses.bad >= 3) { ses.bad = 0; ses.phase = 'lesson'; ses.again = true; return; }
-    const old = Object.keys(s.k).filter((id) => s.k[id].m && id !== ses.id && V.byId[id].kind === 'table');
+    const old = Object.keys(s.k).filter((id) => s.k[id].m && id !== ses.id && ['table', 'gen'].includes(V.byId[id]?.kind));
     ses.c = (ses.c || 0) + 1; if (old.length && ses.c % 5 === 0) return ask(old[(Math.random() * old.length) | 0], { mix: true });
     ask(ses.id, { mix: false });
   }
@@ -75,11 +77,19 @@
       ses.res.push({ id, ok: q.ok.includes(k), grave: V.grave(q, k), q, k }); ses.i++; if (!q.ok.includes(k)) { s.err.push({ q, id, iv: 0, due: V.day(today(), 1) }); if (s.err.length > 60) s.err.shift(); }
       save(); nextQ(); show(); if (ses.phase === 'q') prep(ses.plan[ses.i + 1]); return;
     }
+    const hit = q.ok.includes(k); s.tot = (s.tot || 0) + 1; s.hist = s.hist || {}; const hd = (s.hist[today()] = s.hist[today()] || { n: 0, ok: 0 }); hd.n++; if (hit) hd.ok++; for (const d of Object.keys(s.hist).sort().slice(0, -60)) delete s.hist[d]; V.note(s, q, hit);
+    if (ses.mode === 'blitz') { ses.n = (ses.n || 0) + 1; if (hit) ses.good = (ses.good || 0) + 1; else { ses.bad3 = (ses.bad3 || 0) + 1; ses.res.push({ q, k }); } V.record(s, id, q, k, today()); flash(hit, q); save(); nextQ(); show(); if (ses?.phase === 'q') tq = Date.now(); return; }
+    if (ses.mode === 'sess') { V.play(ses.S, q, k); if (V.byId[id]) V.record(s, id, q, k, today()); save(); if (hit) { flash(true, q); nextQ(); show(); return; } ses.r = { ok: false }; render(); announce('Non. ' + q.opts[q.best].l + '. ' + q.why); $('[data-act=vnext]')?.focus({ preventScroll: true }); return; }
     const r = V.record(s, id, q, k, today(), { recall: ses.mode === 'recall' && !ses.err, last: ses.last, err: ses.err }); ses.r = r; if (ses.mode === 'recall') { ses.i++; ses.good = (ses.good || 0) + (r.ok ? 1 : 0); }
     ses.bad = r.ok || ses.mix ? 0 : (ses.bad || 0) + 1; X.logDay?.('spot', { ok: r.ok }); save(); render();
     announce(`${r.ok ? 'Juste.' : 'Non. La bonne réponse : ' + q.opts[q.best].l + '.'} ${q.why}`); $('[data-act=vnext]')?.focus({ preventScroll: true });
     if (ses.mode !== 'recall') prep(ses.id);
   }
+
+  let flashT = null; function flash(ok, q) { flashT = { ok, t: ok ? 'Juste' : `Non : ${q.opts[q.best].l}`, at: Date.now() }; announce(flashT.t); }
+  const flashHTML = () => (flashT && Date.now() - flashT.at < 1500 ? `<p class="vflash ${flashT.ok ? 'good' : 'bad'}">${esc(flashT.t)}</p>` : '');
+  X.vx = { get ses() { return ses; }, set ses(v) { ses = v; }, open, show, nextQ, st, save, announce, tableHTML: (T) => tableHTML(T), top: (p, l) => top(p, l), foot: (h, c) => foot(h, c), big: (a, l, e) => big(a, l, e), openGrid: () => openGrid(), pushGrid: () => pushGrid(), lineOf: (q) => lineOf(q), plur, dur, VIEW: {} };
+  function endBlitz() { const s = st(); clearInterval(ses.iv); ses.phase = 'end'; const g = ses.good || 0; ses.rec = g > (s.blitz || 0); if (ses.rec) s.blitz = g; save(); }
 
   // ================= Radar à fish =================
   function radarNew() { const r = Math.random, L = FR.lineup(r); return { kind: 'radar', sid: 'radar', L, t: new window.TableSim.Table({ lineup: L, random: r, sb: 0.5, bb: 1, stack: 100 }), st: L.map(() => FR.start()), log: L.map(() => []), h: 0, cnt: L.map(() => ({ play: 0, limp: 0, raise: 0, pay: 0, junk: 0 })), opts: L.map((_, i) => ({ l: 'Joueur ' + 'ABCDE'[i] })), ok: L.map((x, i) => (x === 'station' ? i : -1)).filter((i) => i >= 0), why: '', step: 0 }; }
@@ -102,7 +112,7 @@
   const top = (p, label) => `<div class="runtop"><button class="icb" data-act="vclose" aria-label="Fermer et revenir à l'accueil">${ICO.x}</button><div class="runbar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p * 100)}"><i style="width:${Math.round(p * 100)}%"></i></div><span class="runt">${esc(label)}</span></div>`;
   const foot = (h, c = '') => `<div class="runact ${c}"><div>${h}</div></div>`;
   const big = (act, l, extra = '') => `<button class="btn primary xl" data-act="${act}" ${extra}>${l}</button>`;
-  function progress() { const s = st(), P = V.pathOf(s.goal), d = P.filter((id) => V.done(s, id)).length; return { P, d, f: d / P.length }; }
+  function progress() { const s = st(), P = V.pathOf(s.goal, s), d = P.filter((id) => V.done(s, id)).length; return { P, d, f: d / P.length }; }
   function skillBar(id) { const s = st(), k = s.k[id], g = progress(); if (ses.mode === 'skill' || ses.mode === 'recall') return top(k ? (k.m ? 1 : Math.min(0.96, k.p)) : 0, V.byId[id].t); const inside = k && !k.m ? Math.min(0.95, Math.max(0, (k.p - 0.2) / 0.75) * 0.6 + Math.min(1, k.n / V.minOf(V.byId[id], s.start)) * 0.35) : 0; return top((g.d + inside) / g.P.length, `${Math.min(g.d + 1, g.P.length)} sur ${g.P.length}`); }
   function lessonHTML() {
     const s = V.byId[ses.id], c = cost(ses.id), why = st().real?.sig?.find((x) => x.id === ses.id);
@@ -113,10 +123,10 @@
       ${s.grid ? openGrid() : s.push ? pushGrid() : ''}<ul class="vpts">${s.pts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
       ${c ? `<p class="vcost"><b>${c.txt}</b> ${esc(c.lab)}</p>` : ''}</section>${foot(big('vdrill', ses.again ? 'Reprendre' : 'À toi de jouer'))}`;
   }
-  const optHTML = (q) => { const over = ses.a !== null && ses.mode !== 'exam'; return `<div class="vopts n${q.opts.length}" role="group" aria-label="Tes choix">${q.opts.map((o, i) => { const [a, b] = o.l.split(' · '); return `<button class="vo ${over ? (q.ok.includes(i) ? 'ok' : i === ses.a ? 'ko' : 'dim') : ''}" data-act="vans" data-i="${i}" ${over ? 'disabled' : ''}><span>${esc(a)}</span>${b ? `<small>${esc(b)}</small>` : ''}</button>`; }).join('')}</div>`; };
+  const optHTML = (q) => { const over = ses.a !== null && ses.mode !== 'exam'; return `<div class="vopts n${q.opts.length}${q.wide ? ' wide' : ''}" role="group" aria-label="Tes choix">${q.opts.map((o, i) => { const [a, ...z] = o.l.split(' · '), b = z.join(' · '); return `<button class="vo ${over ? (q.ok.includes(i) ? 'ok' : i === ses.a ? 'ko' : 'dim') : ''}" data-act="vans" data-i="${i}" ${over ? 'disabled' : ''}><span>${esc(a)}</span>${b ? `<small>${esc(b)}</small>` : ''}${over && q.freq ? `<small class="vf" style="--f:${Math.round(q.freq[i] * 100)}%">${Math.round(q.freq[i] * 100)} %</small>` : ''}</button>`; }).join('')}</div>`; };
   function qHTML() {
     const q = ses.q, id = ses.qid, s = V.byId[id], over = ses.a !== null && ses.mode !== 'exam';
-    const bar = ses.mode === 'exam' ? top(ses.i / ses.plan.length, `${ses.i + 1} sur ${ses.plan.length}`) : ses.mode === 'recall' ? top(Math.min(1, ses.i / ses.list.length), `${Math.min(ses.i + (over ? 0 : 1), ses.list.length)} sur ${ses.list.length}`) : skillBar(ses.id);
+    const bar = ses.mode === 'blitz' ? `${top(Math.max(0, (ses.t1 - Date.now()) / 180000), `${ses.good || 0} justes · ${3 - (ses.bad3 || 0)} vies`)}` : ses.mode === 'sess' ? top(ses.S.h / ses.S.N, `Main ${ses.S.h} sur ${ses.S.N} · ${ses.S.net >= 0 ? '+' : '−'}${fr(Math.abs(ses.S.net), 0)} bb`) : ses.mode === 'exam' ? top(ses.i / ses.plan.length, `${ses.i + 1} sur ${ses.plan.length}`) : ses.mode === 'recall' ? top(Math.min(1, ses.i / ses.list.length), `${Math.min(ses.i + (over ? 0 : 1), ses.list.length)} sur ${ses.list.length}`) : skillBar(ses.id);
     if (!q) return `${bar}<section class="runbody"><h1 class="runq" tabindex="-1">Exercice indisponible</h1><p>Le tirage n'a rien donné.</p></section>${foot(big('vnext', 'Un autre'))}`;
     let body;
     if (q.kind === 'radar') body = radarHTML(q);
@@ -125,11 +135,12 @@
     else body = `<div class="vq1">${q.tag ? `<p class="vtag">${esc(q.tag)}</p>` : ''}<h1 class="runq" tabindex="-1">${esc(q.q)}</h1>${q.cards ? `<div class="cards vhero">${q.cards.map((c) => cardHTML(c)).join('')}</div>` : ''}${q.board ? `<div class="vboard"><span class="note">Tableau</span><div class="cards">${q.board.map((c) => cardHTML(c)).join('')}</div></div>` : ''}${q.hands ? `<div class="vhands">${q.hands.map((h, i) => `<div><span class="note">Joueur ${i + 1}</span><div class="cards">${h.map((c) => cardHTML(c)).join('')}</div></div>`).join('')}</div>` : ''}</div>`;
     const c = ses.r && !ses.r.ok ? q.opts[ses.a]?.note : null;
     const lead = ses.mix ? 'Rappel' : ses.err ? 'Ton erreur, à rejouer' : '';
+    const ctx = q.ctx ? `<p class="vtag">${esc(q.ctx)}</p>` : '';
     const act = q.kind === 'radar' && !over ? foot(`<button class="btn primary xl" data-act="vhand">${q.h ? 'Main suivante' : 'Voir la première main'}</button>`)
-      : over ? foot(`${q.kind === 'radar' ? '' : optHTML(q)}<div class="vfb"><p><b>${ses.r.ok ? 'Juste.' : 'Non.'}</b> ${c ? esc(c) + ' ' : ''}${esc(q.why)}</p>${big('vnext', ses.r.just && !ses.mix ? 'Validé, suite' : 'Continuer')}</div>`, ses.r.ok ? 'good' : 'bad') : foot(optHTML(q));
-    return `${bar}<section class="runbody">${lead ? `<p class="vtag">${lead} · ${esc(s.t)}</p>` : ''}${body}</section>${act}`;
+      : over ? foot(`${q.kind === 'radar' ? '' : optHTML(q)}<div class="vfb"><p><b>${ses.r.ok ? 'Juste.' : 'Non.'}</b> ${c ? esc(c) + ' ' : ''}${esc(q.why)}</p>${q.freq ? '<p class="note">Sous chaque choix : la part du temps où le solveur le joue avec cette main.</p>' : ''}${!ses.r.ok && window.claude?.use ? (ses.xp ? `<p class="vxp">${esc(ses.xp)}</p>` : '<button class="btn ghost vxb" data-act="vexplain">Explique autrement</button>') : ''}${big('vnext', ses.r.just && !ses.mix ? 'Validé, suite' : 'Continuer')}</div>`, ses.r.ok ? 'good' : 'bad') : foot(optHTML(q));
+    return `${bar}<section class="runbody">${flashHTML()}${lead ? `<p class="vtag">${lead} · ${esc(s.t)}</p>` : ctx}${body}</section>${act}`;
   }
-  const GOAL_T = { cash: 'Permis cash game', tournoi: 'Permis tournoi', live: 'Permis casino et club' };
+  const GOAL_T = { cash: 'Permis cash game', tournoi: 'Permis tournoi', live: 'Permis casino et club', expresso: 'Permis Expresso', reg: 'Niveau Régulier', mttpro: 'Niveau Tournoi avancé', expert: 'Niveau Expert' };
   function examIntro() { const x = V.EXAM[ses.goal]; return `${top(1, 'Permis')}<section class="runbody lesson">${ses.banner ? `<p class="vok">${ICO.ok} Validé : ${esc(ses.banner)}</p>` : ''}<h1 class="runq" tabindex="-1">${GOAL_T[ses.goal]}</h1><p class="vrule">${x.n} décisions, sans correction entre les questions.</p><ul class="vpts"><li>${x.need} justes pour réussir.</li><li>Une seule erreur grave permise : beaucoup de jetons avec une main faible, ou une très grosse main couchée.</li><li>Raté ? Tu reprends seulement ce qui a coincé, puis tu repasses.</li></ul></section>${foot(big('vexgo', 'Commencer'))}`; }
   const lineOf = (q) => (q.kind === 'table' ? `${q.table.hero.map((c) => cardHTML(c, true)).join('')} <span class="note">${esc(q.table.pos)}${q.table.board.length ? ' · ' : ''}</span>${q.table.board.map((c) => cardHTML(c, true)).join('')}` : `${(q.cards || []).map((c) => cardHTML(c, true)).join('')} <span class="note">${esc(q.tag || q.q)}</span>`);
   function examEndHTML() {
@@ -143,10 +154,11 @@
   const NL = [2, 5, 10, 25, 50, 100];
   function sheetHTML() {
     const s = st(), g = ses.goal || s.goal, b = s.bud || 0; let head, rows;
-    if (g === 'tournoi') { const bi = Math.floor((b / 100) * 100) / 100; head = b ? (bi >= 0.25 ? `Entrée de ${eur(bi)} au plus` : 'Freerolls pour l\'instant') : 'Ton budget tournois ?'; rows = [['Budget', b ? eur(b) : '—'], ['Entrée maximum', b ? eur(bi) : '—'], ['Par session', '2 ou 3 tournois, pas plus'], ['Format', '6 à 9 joueurs par table, niveaux de 8 minutes ou plus']]; }
+    if (g === 'expresso') { const bi = [0.25, 0.5, 1, 2, 5, 10].filter((x) => x * 100 <= b).pop(); head = b ? (bi ? `Expresso à ${eur(bi)}` : 'Freerolls pour l\'instant') : 'Ton budget Expresso ?'; rows = [['Budget', b ? eur(b) : '—'], ['Mise', bi ? eur(bi) : '—'], ['Séance', '10 parties, une à la fois, puis stop'], ['À savoir', 'Dix défaites de suite arrivent même à un bon joueur']]; }
+    else if (g === 'tournoi' || g === 'mttpro') { const bi = Math.floor((b / 100) * 100) / 100; head = b ? (bi >= 0.25 ? `Entrée de ${eur(bi)} au plus` : 'Freerolls pour l\'instant') : 'Ton budget tournois ?'; rows = [['Budget', b ? eur(b) : '—'], ['Entrée maximum', b ? eur(bi) : '—'], ['Par session', '2 ou 3 tournois, pas plus'], ['Format', '6 à 9 joueurs par table, niveaux de 8 minutes ou plus']]; }
     else if (g === 'live') { head = b ? (b >= 200 ? 'Table 1/2, cave de 100 à 200 €' : 'Attends d\'avoir au moins une cave') : 'Combien poses-tu ce soir ?'; rows = [['Tu poses', b ? eur(Math.min(b, 200)) : '—'], ['Arrêt', 'Cette somme perdue : tu rentres'], ['Durée', '3 à 4 heures, heure de départ fixée avant'], ['Réserve conseillée', '20 à 40 caves à côté, soit 4 000 à 8 000 €. Moins que ça : c\'est une sortie, pas un revenu']]; }
     else { const l = NL.filter((x) => x * 40 <= b).pop(); head = b ? (l ? `NL${l}, cave de ${l} €` : 'NL2, avec un arrêt strict') : 'Ton budget poker ?'; const c = l || 2; rows = [['Limite', b ? 'NL' + c : '—'], ['Cave', b ? c + ' € (100 bb)' : '—'], ['Arrêt', b ? `${Math.min(3 * c, b)} € perdus${3 * c <= b ? ' (3 caves)' : ''}` : '3 caves perdues'], ['Durée', '45 minutes, une seule table']]; }
-    const WH = g === 'live' ? ['Pièce d\'identité, liste d\'attente, prélèvement demandé avant de t\'asseoir', 'Place à la gauche du joueur qui limpe et paie tout', 'Annonce chaque action à voix haute'] : g === 'tournoi' ? ['Tapis divisé par la grosse blinde, à chaque niveau', '15 bb ou moins : tapis ou couché', 'Près de l\'argent : paie plus serré'] : ['Choisis la table où le plus de joueurs voient le flop', 'Trouve le fish en 10 mains, mets-toi à sa gauche', 'Grosse main : 2/3 du pot. Rien : parole ou couché'];
+    const WH = g === 'live' ? ['Pièce d\'identité, liste d\'attente, prélèvement demandé avant de t\'asseoir', 'Place à la gauche du joueur qui limpe et paie tout', 'Annonce chaque action à voix haute'] : g === 'expresso' ? ['Bouton : relance à 2 bb ou couche', 'Petite blinde face au bouton : tapis ou couché', 'À deux sous 12 bb : pousse large, paie large'] : g === 'tournoi' || g === 'mttpro' ? ['Tapis divisé par la grosse blinde, à chaque niveau', '15 bb ou moins : tapis ou couché', 'Près de l\'argent : paie plus serré'] : ['Choisis la table où le plus de joueurs voient le flop', 'Trouve le fish en 10 mains, mets-toi à sa gauche', 'Grosse main : 2/3 du pot. Rien : parole ou couché'];
     return `${top(1, 'Fiche')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${esc(head)}</h1>
       <label class="f vbud">${g === 'live' ? 'Somme prévue pour la soirée' : 'Budget que tu peux perdre en entier'} (€)<input id="vbud" inputmode="decimal" value="${b || ''}" placeholder="80"></label>
       <dl class="vdl">${rows.map(([a, c]) => `<div><dt>${a}</dt><dd>${esc(c)}</dd></div>`).join('')}</dl><h2>À la table</h2><ul class="vpts">${WH.map((x) => `<li>${x}</li>`).join('')}</ul>
@@ -164,7 +176,7 @@
   }
   VIEWS.voie = () => {
     if (!ses) { const s = st(), id = V.nextSkill(s); ses = id ? { mode: 'path', id, phase: 'lesson', bad: 0 } : { mode: 'sheet', goal: s.goal }; }
-    const h = ses.mode === 'proof' ? proofHTML() : ses.mode === 'sheet' ? sheetHTML() : ses.phase === 'intro' ? examIntro() : ses.phase === 'lesson' ? lessonHTML() : ses.phase === 'q' ? qHTML() : ses.mode === 'exam' ? examEndHTML() : endHTML();
+    const h = X.vx.VIEW[ses.mode] && (ses.phase !== 'q') ? X.vx.VIEW[ses.mode](ses) : ses.mode === 'proof' ? proofHTML() : ses.mode === 'sheet' ? sheetHTML() : ses.phase === 'intro' ? examIntro() : ses.phase === 'lesson' ? lessonHTML() : ses.phase === 'q' ? qHTML() : ses.mode === 'exam' ? examEndHTML() : endHTML();
     return `<div class="run">${h}</div>`;
   };
 
@@ -185,7 +197,7 @@
   ACT.vexgo = () => { ses = { mode: 'exam', goal: ses.goal, phase: 'q', plan: V.examPlan(ses.goal), i: 0, res: [], a: null }; nextQ(); show(); prep(ses.plan[1]); };
   ACT.vsheet = () => open({ mode: 'sheet', goal: st().goal });
   ACT.vproof = () => open({ mode: 'proof' });
-  ACT.vclose = () => { ses = null; go('jour'); };
+  ACT.vclose = () => { if (ses?.iv) clearInterval(ses.iv); X.vx.stop?.(); ses = null; go('jour'); };
   ACT.vplayed = () => { ses = null; go('journal'); };
   ACT.vgoal = (t) => { st().goal = t.dataset.v; save(); render(); };
   ACT.vstart = (t) => { const s = st(); s.start = t.dataset.v; for (const id in s.k) if (!s.k[id].n) delete s.k[id]; save(); render(); };
@@ -200,28 +212,28 @@
   // ================= Accueil =================
   const baseReal = X.onRealImport; X.onRealImport = (t) => { baseReal?.(t); const a = X.getAnRes?.(); if (a) { V.applySignals(st(), V.realSignals(a), today()); save(); if (X.getTab() === 'jour') render(); } };
   function nextStep() {
-    const s = st(), t = today(), due = V.dueSkills(s, t).length, er = V.dueErr(s, t).length, id = V.nextSkill(s), per = s.permis[s.goal], G = { cash: 'Ta première table', tournoi: 'Ton premier tournoi', live: 'Ta première soirée' }[s.goal];
+    const s = st(), t = today(), due = V.dueSkills(s, t).length, er = V.dueErr(s, t).length, id = V.nextSkill(s), per = s.permis[s.goal], G = { cash: 'Ta première table', tournoi: 'Ton premier tournoi', live: 'Ta première soirée', expresso: 'Ton premier Expresso', reg: 'Le niveau Régulier', mttpro: 'Le niveau Tournoi avancé', expert: 'Le niveau Expert' }[s.goal];
     if (due + er >= 1 && (per || Object.keys(s.k).length)) return { t: 'D\'abord, ce que tu risques d\'oublier', d: `${plur(Math.min(6, er) + Math.min(5, due), 'rappel')} pour garder ce que tu as appris. Deux minutes.`, act: 'vrecall', btn: 'Commencer les rappels' };
     if (id && (!per || s.k[id])) { const re = s.real?.sig?.find((x) => x.id === id); if (re) return { t: 'Tes vraies mains montrent une fuite', d: `D'après ton dernier import, ${re.why}. On reprend « ${V.byId[id].t} ».`, act: 'vgo', btn: 'Corriger' }; }
     if (!per) return id ? { t: `${G} dans environ ${dur(V.eta(s)).replace(/ /g, '\u00a0')} d'entraînement`, d: Object.values(s.k).some((k) => k.n) ? `Suite : ${V.byId[id].t.toLowerCase()}.` : 'Les erreurs les plus chères d\'abord, une par une, sur de vraies situations.', act: 'vgo', btn: Object.values(s.k).some((k) => k.n) ? 'Continuer' : 'Commencer' } : { t: 'Tu es prêt pour le permis', d: `${V.EXAM[s.goal].n} décisions, sans correction. Réussi : tu peux t'asseoir.`, act: 'vexam', btn: 'Passer le permis' };
     const L = X.loopState?.(), N = L && X.loopNext?.(L);
     if (L && !L.lastPlay) return { t: 'Va jouer', d: 'Ton permis est validé. La suite s\'apprend sur de vraies mains : prépare ta session, joue, puis reviens avec l\'historique.', act: 'vsheet', btn: 'Préparer ma session' };
-    const o = ['cash', 'tournoi', 'live'].find((g) => !s.permis[g]); if (N && N.act === 'loopplan' && o) return { t: `Étape suivante : ${GOAL_T[o].toLowerCase()}`, d: 'Rien d\'urgent dans tes mains. C\'est le moment d\'ouvrir un nouveau terrain.', act: 'vgoalgo', btn: 'Commencer', o };
+    const o = V.nextGoal(s); if (N && N.act === 'loopplan' && o) return { t: `Étape suivante : ${V.ROUTES[o].t}`, d: V.ROUTES[o].d, act: 'vgoalgo', btn: 'Commencer', o };
     return N ? { t: N.t, d: N.why, act: N.act, btn: N.btn } : { t: 'Va jouer', d: '', act: 'vsheet', btn: 'Préparer ma session' };
   }
-  ACT.vgoalgo = () => { const s = st(); s.goal = ['cash', 'tournoi', 'live'].find((g) => !s.permis[g]) || s.goal; save(); ACT.vgo(); };
+  ACT.vgoalgo = () => { const s = st(); s.goal = V.nextGoal(s) || s.goal; save(); ACT.vgo(); };
   X.voieNext = nextStep;
   const seg = (act, cur, L, lab) => `<div class="seg" role="group" aria-label="${lab}">${L.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
   function homeHTML(old) {
     const s = st(), N = nextStep(), g = progress(), per = s.permis[s.goal], begun = Object.values(s.k).some((k) => k.n), nx = V.nextSkill(s), loop = per && X.loopCard ? X.loopCard() : '';
-    const step = (id, i) => { const k = V.byId[id], ok = V.done(s, id), cur = id === nx, c = cost(id); return `<li><button class="vstep ${ok ? 'ok' : cur ? 'cur' : ''}" data-act="vskill" data-id="${id}"><span class="vn">${ok ? ICO.ok : i + 1}</span><span class="vl"><b>${esc(k.t)}</b><span>${ok ? 'Validé' : s.k[id]?.n ? `Encore ${plur(V.left(k, s.k[id], s.start), 'réponse')} environ` : c ? rank(id) : k.kind === 'quiz' ? 'Questions courtes' : 'Exercices'}</span></span>${ICO.go}</button></li>`; };
+    const step = (id, i) => { const k = V.byId[id], ok = V.done(s, id), cur = id === nx, c = cost(id); return `<li><button class="vstep ${ok ? 'ok' : cur ? 'cur' : ''}" data-act="vskill" data-id="${id}"><span class="vn">${ok ? ICO.ok : i + 1}</span><span class="vl"><b>${esc(k.t)}</b><span>${ok ? 'Validé' : s.k[id]?.n ? `Encore ${plur(V.left(k, s.k[id], s.start), 'réponse')} environ` : c ? rank(id) : k.kind === 'quiz' ? 'Questions courtes' : ['reg', 'mttpro', 'expert'].includes(k.route) && k.kind === 'gen' ? 'Corrigé au solveur' : 'Exercices'}</span></span>${ICO.go}</button></li>`; };
     return `<section class="vhome"><h1>${esc(N.t)}</h1><p class="lead">${esc(N.d)}</p>
       <div class="row vcta">${big(N.act, N.btn, 'id="vmain"')}${!per && nx ? `<button class="btn xl ghost" data-act="vexam">Passer le permis directement</button>` : per && N.act !== 'vsheet' ? '<button class="btn xl ghost" data-act="vsheet">Fiche de session</button>' : ''}</div>
       ${!per || !g.d || g.d < g.P.length ? `<div class="vseg" role="img" aria-label="${g.d} compétences validées sur ${g.P.length}">${g.P.map((id) => `<i class="${V.done(s, id) ? 'on' : id === nx ? 'cur' : ''}"></i>`).join('')}</div>` : ''}</section>
-      <section class="vset"><div><h2>Où veux-tu jouer ?</h2>${seg('vgoal', s.goal, [['cash', 'Cash en ligne'], ['tournoi', 'Tournois'], ['live', 'Casino ou club']], 'Terrain')}<p class="note">${esc(V.ROUTES[s.goal].d)}</p></div>
+      <section class="vset"><div><h2>Où veux-tu jouer ?</h2>${seg('vgoal', s.goal, [['cash', 'Cash en ligne'], ['tournoi', 'Tournois'], ['expresso', 'Expresso'], ['live', 'Casino']], 'Terrain')}${seg('vgoal', s.goal, [['reg', 'Régulier'], ['mttpro', 'Tournoi avancé'], ['expert', 'Expert']], 'Aller plus loin')}<p class="note">${esc(V.ROUTES[s.goal].d)}</p></div>
       ${begun ? '' : `<div><h2>Tu pars de</h2>${seg('vstart', s.start, [['zero', 'Zéro'], ['bases', 'Je connais les bases']], 'Niveau de départ')}<p class="note">${s.start === 'zero' ? 'On commence par les règles.' : 'Trois bonnes réponses suffisent pour passer ce que tu sais déjà.'}</p></div>`}</section>
       ${loop}<section class="vpath"><h2>Le chemin</h2><ol>${g.P.map(step).join('')}<li><button class="vstep ${per ? 'ok' : !nx ? 'cur' : ''}" data-act="${per ? 'vsheet' : 'vexam'}"><span class="vn">${per ? ICO.ok : '★'}</span><span class="vl"><b>${GOAL_T[s.goal]}</b><span>${per ? 'Obtenu, voir la fiche de session' : `${V.EXAM[s.goal].n} décisions, ${V.EXAM[s.goal].need} justes`}</span></span>${ICO.go}</button></li></ol></section>
-      <section class="vtiles"><button data-act="vskill" data-id="fish"><b>Trouver le fish</b><span>${s.radar ? `Ton record : ${plur(s.radar, 'main')}` : 'Une table, cinq joueurs, un seul paie tout'}</span></button><button data-act="vproof"><b>Ce que coûte chaque erreur</b><span>Mesuré sur des mains simulées</span></button><button data-tab="sim"><b>Table libre</b><span>Jouer des mains entières avec un coach</span></button></section>
+      ${X.vx.tiles ? X.vx.tiles(s) : ''}
       <details class="vlab"${s.lab ? ' open' : ''} id="vlab"><summary>Tableau de bord complet : plan du jour, révisions, programme, bankroll</summary><div class="vlabin">${s.lab ? old() : ''}</div></details>`;
   }
   const baseJour = VIEWS.jour;

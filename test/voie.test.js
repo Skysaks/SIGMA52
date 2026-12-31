@@ -2,6 +2,7 @@
 // node test/voie.test.js
 const assert = require('assert');
 const E = require('../src/engine.js'), TS = require('../src/table.js'), PB = require('../src/playbook.js'), PF = require('../src/pushfold.js'), FR = require('../src/fishradar.js'), V = require('../src/voie.js'), HH = require('../src/hh.js');
+require('../src/voie2.js');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 const r = E.rng(2026);
 // Évaluateur de référence, naïf : les 21 mains de 5 cartes parmi 7.
@@ -65,18 +66,50 @@ t('erreurs : entrent dans la file, sortent après trois réussites', () => {
   for (const d of ['2027-01-02', '2027-01-05', '2027-01-13']) { assert.strictEqual(V.dueErr(st, d).length, 1, d); V.record(st, 'push', q, 0, d, { err: true }); } assert.strictEqual(st.err.length, 0);
 });
 t('permis : composition, seuil, erreur grave, reprise des seuls points faibles', () => {
-  for (const g of ['cash', 'tournoi', 'live']) { assert.strictEqual(V.examPlan(g, r).length, V.EXAM[g].n); const st = V.fresh({ goal: g }), res = V.examPlan(g, r).map((id) => ({ id, ok: true, grave: false })); assert.ok(V.examEnd(st, g, res, '2027-01-01').pass); assert.strictEqual(V.nextSkill(st), 'fish'); }
+  for (const g of Object.keys(V.EXAM)) { assert.strictEqual(V.examPlan(g, r).length, V.EXAM[g].n); const st = V.fresh({ goal: g }), res = V.examPlan(g, r).map((id) => ({ id, ok: true, grave: false })); assert.ok(V.examEnd(st, g, res, '2027-01-01').pass); assert.strictEqual(V.nextSkill(st), 'fish'); }
   const st = V.fresh(), P = V.examPlan('cash', r), bad = V.examEnd(st, 'cash', P.map((id) => ({ id, ok: id !== 'valeur', grave: false })), '2027-01-01'); assert.ok(!bad.pass && bad.weak[0] === 'valeur' && !st.permis.cash);
   const two = P.map((id, i) => ({ id, ok: i > 1, grave: i < 2 })); assert.ok(!V.examEnd(V.fresh(), 'cash', two, '2027-01-01').pass, 'deux erreurs graves');
   const T = (o) => ({ kind: 'table', rule: 'payer', ok: [0], best: 0, opts: [{ type: 'fold' }, { type: 'call' }, { type: 'raise' }], cost: 20, lv: 'rien', ...o }); assert.ok(V.grave(T(), 1)); assert.ok(!V.grave(T({ cost: 2 }), 1)); assert.ok(V.grave(T({ best: 2, ok: [2], lv: 'monstre' }), 0)); assert.ok(!V.grave(T(), 0));
 });
 t('parcours : les règles d\'abord, la session en dernier, tournoi et salle ajoutés au tronc commun', () => {
-  const c = V.pathOf('cash'); assert.deepStrictEqual(c.slice(0, 2), ['mains', 'tour']); assert.strictEqual(c[c.length - 1], 'session'); assert.strictEqual(new Set(c).size, 11); assert.strictEqual(V.pathOf('tournoi').length, 16); assert.strictEqual(V.pathOf('live').length, 15);
+  const c = V.pathOf('cash'); assert.deepStrictEqual(c.slice(0, 2), ['mains', 'tour']); assert.strictEqual(c[c.length - 1], 'session'); assert.strictEqual(new Set(c).size, 12); assert.strictEqual(V.pathOf('tournoi').length, 17); assert.strictEqual(V.pathOf('live').length, 16); assert.strictEqual(V.pathOf('expert').length, 27);
+  assert.deepStrictEqual(V.pathOf('reg', V.fresh({ permis: { cash: '2027-01-01' } })), V.own('reg')); // permis acquis : le tronc commun ne revient pas
   const st = V.fresh(); assert.ok(V.eta(st) > 1800 && V.eta(st) < 7200); const b = V.fresh({ start: 'bases' }); assert.ok(V.eta(b) < V.eta(st));
 });
 t('vraies mains : un historique de fish rouvre des compétences, celui de la méthode non', () => {
   const run = (f) => { const tb = new TS.Table({ lineup: ['reg', 'station', 'maniaque', 'nit', 'reg'], random: E.rng(9) }); for (let h = 0; h < 400; h++) { tb.newHand(); let k = 0; while (!tb.done && k++ < 300) { tb.runBots(); if (!tb.done) f(tb); } } return V.realSignals(HH.analyze(tb.exportHH())); };
   const a = run((tb) => tb.autoHero('station')), b = run((tb) => PB.play(tb, 0, {})); assert.ok(a.some((x) => x.id === 'entrer') && a.length >= 2, JSON.stringify(a)); assert.strictEqual(b.length, 0, JSON.stringify(b));
   const st = V.fresh(); st.k.entrer = { p: 0.99, n: 9, ok: 9, m: '2027-01-01', due: '2027-02-01' }; V.applySignals(st, a, '2027-01-03'); assert.ok(!V.done(st, 'entrer'));
+});
+t('solveur : la bonne réponse est la plus jouée ou la moins chère, une mauvaise est vraiment mauvaise', () => {
+  const P = require('../src/preflop_data.js'), L = require('../src/flop_library.js');
+  for (const s of V.SKILLS) for (let i = 0; i < 25; i++) { const q = V.make(s.id, { random: r }); if (!q || !q.solver) continue;
+    q.opts.forEach((_, k) => { if (q.ok.includes(k)) return; if (q.solver === 'flop') assert.ok(q.freq[k] < 0.06, s.id); else assert.ok(q.loss[k] >= 0.04, s.id + ' ' + q.loss[k]); });
+    if (q.solver === 'ev') assert.strictEqual(q.loss[q.best], 0); else assert.strictEqual(q.freq[q.best], Math.max(...q.freq));
+    const all = [...q.table.hero, ...q.table.board]; assert.strictEqual(new Set(all).size, all.length); assert.strictEqual(q.table.seats[0].pos, q.table.pos); assert.ok(q.table.seats.every((x) => x.stack >= 0)); }
+  assert.ok(P.configs.length >= 11 && L.scenarios.length >= 30);
+});
+t('chiffres des leçons : ouvertures, flop, défense recalculés sur les données du solveur', () => {
+  const P = require('../src/preflop_data.js'), S = require('../src/spin_data.js'), L = require('../src/flop_library.js'), W = E.ALL169.map((h) => E.combos(h).length);
+  const part = (D, id, key, k) => { const x = D.configs.find((c) => c.id === id).nodes.find((z) => z.key === key), a = x.acts.findIndex((z) => z.k === k); return W.reduce((s, w, i) => s + (w * D.alph.indexOf(x.f[a][i])) / 63, 0) / 13.26; };
+  const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1.5, `${m} : ${a.toFixed(1)} au lieu de ${b}`);
+  [['UTG', 14], ['HJ', 19], ['CO', 27], ['BTN', 44]].forEach(([p, v]) => near(part(P, 'cash100', 'rfi:' + p, 'r'), v, p)); near(part(P, 'cash100', 'vo:UTG:BB', 'f'), 61, 'BB contre UTG'); near(part(P, 'cash100', 'vo:BTN:BB', 'f'), 23, 'BB contre BTN'); near(part(P, 'cash100', 'vo:BTN:SB', 'c'), 3, 'SB paie'); near(100 - part(P, 'cash100', 'vo:UTG:BTN', 'f'), 18, 'BTN contre UTG'); near(100 - part(P, 'cash100', 'vo:CO:BTN', 'f'), 24, 'BTN contre CO'); near(part(P, 'cash100', 'lp:SB', 'r'), 39, 'limp'); near(part(S, 'spin25', 'rfi:BTN', 'r'), 30, 'BTN à trois');
+  const lib = (id, node, f = () => true) => { const sc = L.scenarios.find((x) => x.id === id), o = [0, 0, 0]; let n = 0; for (const x of sc.flops) { if (!f(E.parseCards(x.b))) continue; n++; let T = 0; const a = [0, 0, 0]; W.forEach((w, i) => { if (x[node].s[0][i] === '.') return; T += w; a.forEach((_, k) => (a[k] += (w * L.alph.indexOf(x[node].s[k][i])) / 63)); }); a.forEach((v, k) => (o[k] += v / T)); } return o.map((v) => (100 * v) / n); };
+  const pair = (c) => new Set(c.map((x) => x >> 2)).size < 3, mono = (c) => new Set(c.map((x) => x & 3)).size === 1;
+  near(lib('srp-BTN-BB', 'n1')[0], 50, 'parole'); near(lib('srp-BTN-BB', 'n1', pair)[1], 44, 'pairé petit'); near(lib('srp-BTN-BB', 'n1', mono)[0], 57, 'mono'); [29, 56, 15].forEach((v, k) => near(lib('srp-BTN-BB', 'n2')[k], v, 'défense')); near(100 - lib('3bp-BTN-BB', 'n1')[0], 82, 'pot 3-bet'); near(lib('4bp-BTN-BB', 'n1')[1], 80, 'pot 4-bet'); near(100 - lib('srp-BTN-BB-t40', 'n1')[0], 70, 'tournoi 40 bb');
+});
+t('choix de table : la bonne table a le meilleur gain mesuré, le lobby la désigne', () => {
+  const D = require('../src/lobby_data.js').tables, m = (a) => a.reduce((x, y) => x + y, 0) / a.length, co = (k) => { const x = D.map((z) => z[k]), y = D.map((z) => z.wr), a = m(x), b = m(y); return x.reduce((s, v, i) => s + (v - a) * (y[i] - b), 0) / Math.sqrt(x.reduce((s, v) => s + (v - a) ** 2, 0) * y.reduce((s, v) => s + (v - b) ** 2, 0)); };
+  assert.ok(Math.abs(co('fl') - 0.9) < 0.02 && Math.abs(co('pot') - 0.15) < 0.02);
+});
+t('session blanche : légale jusqu\'au bout, adversaires sans étiquette, la méthode bat le hasard', () => {
+  let a = 0, b = 0; for (let g = 0; g < 40; g++) for (const best of [true, false]) { const s = V.session({ random: E.rng(g + 5), hands: 20 }); let q, k = 0; while ((q = V.step(s)) && k++ < 400) { assert.ok(q.ok.length < q.opts.length && q.ok.includes(q.best)); assert.ok(!/Fish|Maniaque|Régulier|Serré/.test(JSON.stringify(q.table.story)), 'type dévoilé'); assert.ok(q.table.seats.slice(1).every((x) => x.tag)); V.play(s, q, best ? q.best : (r() * q.opts.length) | 0); } assert.ok(s.done && s.curve.length === 21); if (best) a += s.net; else b += s.net; }
+  assert.ok(a > b, `méthode ${a}, hasard ${b}`);
+});
+t('tirage adaptatif : les places mal jouées reviennent plus souvent', () => {
+  const st = V.fresh(); st.d = { 'pos:BTN': { n: 20, ok: 4 } }; let w = 0, z = 0; for (let i = 0; i < 300; i++) { if (V.draw('r_open', st).table.pos === 'BTN') w++; if (V.draw('r_open', V.fresh()).table.pos === 'BTN') z++; } assert.ok(w > z * 1.2, `${w} contre ${z}`);
+});
+t('suite : après un permis, un terrain nouveau est toujours proposé', () => {
+  const st = V.fresh(); let k = 0; while (V.nextGoal({ ...st }) && k++ < 10) { if (!st.permis[st.goal]) st.permis[st.goal] = '2027-01-01'; else { st.goal = V.nextGoal(st); st.permis[st.goal] = '2027-01-01'; } } assert.strictEqual(Object.keys(st.permis).length, 7);
 });
 console.log(n + ' tests réussis');

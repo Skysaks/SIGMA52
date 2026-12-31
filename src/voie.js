@@ -299,14 +299,16 @@
   // Ordre du tronc commun : les règles d'abord, puis les compétences dans l'ordre mesuré (PlaybookData.path), la session en dernier.
   const PD = () => root.PlaybookData || (typeof require !== 'undefined' ? (() => { try { return require('./playbook_data.js'); } catch (e) { return null; } })() : null);
   const FALLBACK = ['entrer', 'valeur', 'payer', 'fish', 'bluff', 'iso', 'face', 'tirage'];
-  function pathOf(goal) {
+  let PATH = null; const setPath = (f) => { PATH = f; };
+  function pathOf(goal, st) {
+    if (PATH && st !== 0) return PATH(goal, st);
     const mid = (PD()?.path || FALLBACK).filter((k) => byId[k]), core = ['mains', 'tour', ...mid, ...FALLBACK.filter((k) => !mid.includes(k)), 'session'];
     return goal === 'cash' || !goal ? core : core.concat(SKILLS.filter((s) => s.route === goal).map((s) => s.id));
   }
   const fresh = (o = {}) => ({ goal: 'cash', start: 'zero', k: {}, err: [], seen: {}, t: { n: 0, s: 0 }, permis: {}, tries: {}, real: null, ...o });
   const kOf = (st, id) => st.k[id] || (st.k[id] = { p: P0[st.start] || P0.zero, n: 0, ok: 0 });
   const done = (st, id) => mastered(byId[id], st.k[id], st.start);
-  const nextSkill = (st, goal = st.goal) => pathOf(goal).find((id) => !done(st, id)) || null;
+  const nextSkill = (st, goal = st.goal) => pathOf(goal, st).find((id) => !done(st, id)) || null;
   const day = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   const dueSkills = (st, today) => Object.keys(st.k).filter((id) => byId[id] && st.k[id].m && st.k[id].due <= today);
   const dueErr = (st, today) => st.err.filter((e) => e.due <= today);
@@ -322,6 +324,7 @@
   }
   // Erreur grave : mettre beaucoup de jetons avec une main faible, ou coucher une main qui paie largement.
   function grave(q, k) {
+    if (q.solver) return !q.ok.includes(k) && (q.loss ? q.loss[k] > Math.max(2, 0.2 * q.table.pot) : (q.lv === 'monstre' && q.opts[k].type === 'fold'));
     if (q.ok.includes(k) || q.kind !== 'table') return q.kind === 'q' && !q.ok.includes(k) && Math.abs(q.ev || 0) > 1;
     const c = q.opts[k].type, b = q.opts[q.best].type, weak = !q.lv || q.lv === 'rien' || q.lv === 'faible';
     if ((c === 'call' || c === 'raise') && (b === 'fold' || b === 'check')) return q.cost >= 8 && (q.lv === null || weak || c === 'raise');
@@ -338,12 +341,12 @@
     const X = EXAM[goal], good = res.filter((x) => x.ok).length, gr = res.filter((x) => x.grave).length, pass = good >= X.need && gr <= 1, by = {};
     res.forEach((x) => { const b = (by[x.id] = by[x.id] || { n: 0, ok: 0 }); b.n++; if (x.ok) b.ok++; });
     const weak = Object.keys(by).filter((id) => by[id].ok < by[id].n).sort((a, b) => by[a].ok / by[a].n - by[b].ok / by[b].n);
-    if (pass) { st.permis[goal] = today; for (const id of pathOf(goal)) if (id !== 'fish') { const x = kOf(st, id); if (!x.m) { x.m = today; x.iv = 1; x.due = day(today, IV[1]); x.p = Math.max(x.p, 0.96); } } }
+    if (pass) { st.permis[goal] = today; for (const id of pathOf(goal, st)) if (id !== 'fish') { const x = kOf(st, id); if (!x.m) { x.m = today; x.iv = 1; x.due = day(today, IV[1]); x.p = Math.max(x.p, 0.96); } } }
     else for (const id of weak.filter((id) => by[id].ok / by[id].n < 0.8).slice(0, 3)) { const x = kOf(st, id); delete x.m; x.p = Math.min(x.p, 0.6); x.n = Math.max(0, Math.min(x.n, minOf(byId[id], st.start) - 4)); }
     return { good, gr, pass, weak, need: X.need, n: X.n };
   }
   // Temps restant en secondes : rythme mesuré de l'utilisateur (22 s par réponse au départ, correction lue comprise) + une minute par leçon + l'examen.
-  function eta(st, goal = st.goal) { const per = st.t.n >= 12 ? st.t.s / st.t.n : 22, ids = pathOf(goal).filter((id) => !done(st, id)); return ids.reduce((a, id) => a + left(byId[id], st.k[id], st.start) * per * (byId[id].kind === 'radar' ? 3 : 1) + 50, 0) + (st.permis[goal] ? 0 : EXAM[goal].n * per); }
+  function eta(st, goal = st.goal) { const per = st.t.n >= 12 ? st.t.s / st.t.n : 22, ids = pathOf(goal, st).filter((id) => !done(st, id)); return ids.reduce((a, id) => a + left(byId[id], st.k[id], st.start) * per * (byId[id].kind === 'radar' ? 3 : 1) + 50, 0) + (st.permis[goal] ? 0 : EXAM[goal].n * per); }
   // Signaux tirés des vraies mains importées : quelle compétence rouvrir, et pourquoi. Seuils larges, au moins 150 mains.
   function realSignals(a) {
     const m = a && a.me; if (!m || m.hands < 150) return []; const out = [], L = a.leaks || {}, af = m.calls ? m.aggr / m.calls : 9, sd = m.sawFlop ? m.sd / m.sawFlop : 0, v = m.vpip / m.hands, p = m.pfr / m.hands, P = (x) => Math.round(x * 100) + ' %';
@@ -356,6 +359,6 @@
   }
   function applySignals(st, sig, at) { for (const x of sig) { const k = kOf(st, x.id); delete k.m; k.p = Math.min(k.p, 0.6); k.n = 0; } st.real = { at, sig }; }
 
-  const api = { SKILLS, byId, ROUTES, QUIZ, GEN, POOL, SHORT, make, tableSpot, options, snapshot, story, update, mastered, left, minOf, GOAL, P0, IV, bbs, POS_K, pathOf, fresh, kOf, done, nextSkill, dueSkills, dueErr, record, grave, EXAM, examPlan, examEnd, eta, realSignals, applySignals, day };
+  const api = { setPath, SKILLS, byId, ROUTES, QUIZ, GEN, POOL, SHORT, make, tableSpot, options, snapshot, story, update, mastered, left, minOf, GOAL, P0, IV, bbs, POS_K, pathOf, fresh, kOf, done, nextSkill, dueSkills, dueErr, record, grave, EXAM, examPlan, examEnd, eta, realSignals, applySignals, day };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Voie = api;
 })(typeof window !== 'undefined' ? window : globalThis);
