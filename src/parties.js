@@ -21,7 +21,7 @@
   // Renvoie { h, t, acts, k } prêt à avancer, ou null si la main ne se reconstruit pas (bouton mort, straddle, héros absent).
   function load(h, typeFn, r = Math.random) {
     if (!h || !h.hero || !h.heroCards || h.heroCards.length !== 2 || !(h.bb > 0) || h.rit) return null;
-    const bb = h.bb, seats = h.seats.filter((s) => h.actions.some((a) => a.p === s.name)).sort((a, b) => a.seat - b.seat), n = seats.length, me = seats.findIndex((s) => s.name === h.hero); if (n < 2 || n > 10 || me < 0) return null;
+    const bb = h.bb, all = /^Table 'Racontée'/m.test(h.raw || ''), seats = h.seats.filter((s) => all || h.actions.some((a) => a.p === s.name)).sort((a, b) => a.seat - b.seat), n = seats.length, me = seats.findIndex((s) => s.name === h.hero); if (n < 2 || n > 10 || me < 0) return null;
     const P = seats.slice(me).concat(seats.slice(0, me)), idx = Object.fromEntries(P.map((s, i) => [s.name, i])), btn = P.findIndex((s) => s.seat === h.button); if (btn < 0) return null;
     const posts = h.actions.filter((a) => a.type === 'post'), sb = posts.find((a) => a.kind === 'sb'), big = posts.filter((a) => a.kind === 'bb'); if (!sb || !big.length || posts.some((a) => a.kind === 'straddle')) return null;
     const t = new TS.Table({ lineup: P.slice(1).map((s) => typeFn(s.name)), random: r, sb: h.sb / bb, bb: 1, stack: 100 }); t.rebuy = false;
@@ -41,14 +41,15 @@
     return true;
   }
   // Avance jusqu'à ta prochaine décision : true si c'est à toi, false si la main est finie, null si elle ne se lit pas.
-  function toHero(G) { for (let g = 0; g < 200; g++) { if (G.t.done) return false; const a = G.acts[G.k]; if (!a) return false; if (G.idx[a.p] === 0 && G.t.toAct === 0 && a.street === G.t.street) return true; if (!apply(G)) return null; } return null; }
+  function toHero(G) { for (let g = 0; g < 200; g++) { if (G.t.done) return false; const a = G.acts[G.k]; if (!a) return !!G.ask && G.t.toAct === 0 && G.t.players[0].inHand; if (G.idx[a.p] === 0 && G.t.toAct === 0 && a.street === G.t.street) return true; if (!apply(G)) return null; } return null; }
   // Ton action ce jour-là, parmi les choix proposés.
   function realIdx(opts, a, bb) {
+    if (!a) return -1;
     if (a.type === 'folds' || a.type === 'checks') return opts.findIndex((o) => o.type === 'fold' || o.type === 'check'); if (a.type === 'calls') return opts.findIndex((o) => o.type === 'call');
     const to = (a.to || a.amt) / bb; let b = -1, d = Infinity; opts.forEach((o, i) => { if (o.type === 'raise' && Math.abs(o.to - to) < d) { d = Math.abs(o.to - to); b = i; } }); return b;
   }
   const n1 = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
-  const did = (a, bb) => ({ folds: 'tu t\'es couché', checks: 'tu as dit parole', calls: `tu as payé ${n1(a.amt / bb)} bb`, bets: `tu as misé ${n1(a.amt / bb)} bb`, raises: `tu as relancé à ${n1((a.to || a.amt) / bb)} bb` })[a.type] + (a.allin ? ', à tapis' : '');
+  const did = (a, bb) => !a ? 'tu hésitais' : ({ folds: 'tu t\'es couché', checks: 'tu as dit parole', calls: `tu as payé ${n1(a.amt / bb)} bb`, bets: `tu as misé ${n1(a.amt / bb)} bb`, raises: `tu as relancé à ${n1((a.to || a.amt) / bb)} bb` })[a.type] + (a.allin ? ', à tapis' : '');
   // Question posée à ta décision : choix, réponses acceptées, explication, et lecture de l'adversaire si tu es seul contre lui.
   function question(G, r = Math.random) {
     const t = G.t, d = PB.decide(t, 0, {}), o = V.options(t, d, false), R = L.read(t, r), q = { opts: o.opts, ok: o.ok, best: o.best, why: d.why }, J = R ? L.judge(q, R, t.street === 'river') : q, a = G.acts[G.k], k = realIdx(o.opts, a, G.h.bb);
@@ -57,21 +58,36 @@
   // Une décision vaut la peine d'être posée si elle n'est pas évidente : pas de couché d'office avant le flop, pas de question où tout est juste.
   const worth = (G, q) => q.ok.length < q.opts.length && (G.t.street !== 'pre' || !q.same || TS.handPct(G.t.players[0].cards) < 0.3);
 
+  // Une intention par session, vérifiable décision par décision. `n` compte les fois où elle se posait, pas toutes les mains.
+  const INTENT = {
+    mains: { t: 'Je couche mes mains faibles avant le flop', s: 'Hors de ta liste, tu passes, même si tu t\'ennuies.', sk: ['entrer', 'face'], q: 'mains faibles couchées' },
+    relancer: { t: 'Je relance au lieu de payer', s: 'Une main qui mérite d\'entrer mérite une relance, surtout derrière un limpeur.', sk: ['iso', 'entrer'], q: 'bonnes mains relancées' },
+    valeur: { t: 'Je mise gros mes bonnes mains', s: 'Top paire ou mieux : les deux tiers du pot, sur chaque rue.', sk: ['valeur'], q: 'bonnes mains misées' },
+    coucher: { t: 'Je me couche quand le passif se réveille', s: 'Une grosse mise d\'un joueur calme, c\'est une vraie main.', sk: ['payer'], q: 'mises laissées à raison' },
+    calme: { t: 'Je ne bluffe pas ceux qui paient tout', s: 'Sans main ni tirage, parole.', sk: ['bluff'], q: 'bluffs évités' },
+  };
+  function intents(o, pf, t, a) {
+    const only = (ty) => o.ok.every((k) => o.opts[k].type === ty), out = []; if (!o.ok.length || o.ok.length === o.opts.length) return out;
+    if (pf) { if (only('fold') && TS.handPct(t.players[0].cards) < 0.75) out.push('mains'); if (only('raise')) out.push('relancer'); } else if (only('raise')) out.push('valeur'); else if (only('fold')) out.push('coucher'); else if (only('check') && o.opts.length > 1) out.push('calme');
+    return out;
+  }
+
   // Mains à revoir : d'abord celles où ta décision s'écarte de la méthode, puis les plus gros pots. `perte` : estimation en bb quand le prix suffit à la calculer.
   function scan(hands, typeFn, r = Math.random) {
-    const out = [], kinds = {}; let read = 0, dec = 0, off = 0;
+    const out = [], kinds = {}, int = {}; let read = 0, dec = 0, off = 0;
     for (const h of hands) {
       const G = load(h, typeFn, r); if (!G) continue; let s, w = null, nb = 0, pot = 0, okHand = true;
       while ((s = toHero(G)) === true) {
-        const t = G.t, d = PB.decide(t, 0, {}), o = V.options(t, d, false), a = G.acts[G.k], k = realIdx(o.opts, a, h.bb), pf = t.street === 'pre', far = k >= 0 && !o.ok.includes(k); pot = t.pot; dec++;
+        const t = G.t, d = PB.decide(t, 0, {}), o = V.options(t, d, false), a = G.acts[G.k], k = realIdx(o.opts, a, h.bb), pf = t.street === 'pre', far = k >= 0 && !o.ok.includes(k); pot = t.pot; dec++; const KI = intents(o, pf, t, a); let good = !far;
         if (!pf || far || TS.handPct(t.players[0].cards) < 0.3) nb++;
-        if (far) { const q = question(G, r); if (!q.same && worth(G, q)) { off++; const b = q.opts[q.best].type, kk = (pf ? 'pre:' : '') + ({ folds: 'fold', checks: 'check', calls: 'call' }[a.type] || 'raise') + '>' + b; const kd = (kinds[kk] = kinds[kk] || { n: 0, bb: 0 }); kd.n++; const c = q.R?.call, bad = c !== null && c !== undefined && ((a.type === 'calls' && c < 0) || (a.type === 'folds' && c > 0)) ? Math.abs(c) : null, sc = (kd.bb += bad || 0, bad ?? 0.12 * t.pot) + (pf ? 0 : 0.5); if (!w || sc > w.sc) w = { sc, street: t.street, did: q.did, best: q.opts[q.best].l.replace(' · ', ', '), why: q.why, perte: bad, pot: +t.pot.toFixed(1) }; } }
+        if (far) { const q = question(G, r); if (q.same) good = true; if (!q.same && worth(G, q)) { off++; const b = q.opts[q.best].type, kk = (pf ? 'pre:' : '') + ({ folds: 'fold', checks: 'check', calls: 'call' }[a.type] || 'raise') + '>' + b; const kd = (kinds[kk] = kinds[kk] || { n: 0, bb: 0 }); kd.n++; const c = q.R?.call, bad = c !== null && c !== undefined && ((a.type === 'calls' && c < 0) || (a.type === 'folds' && c > 0)) ? Math.abs(c) : null, sc = (kd.bb += bad || 0, bad ?? 0.12 * t.pot) + (pf ? 0 : 0.5); if (!w || sc > w.sc) w = { sc, street: t.street, did: q.did, best: q.opts[q.best].l.replace(' · ', ', '), why: q.why, perte: bad, pot: +t.pot.toFixed(1) }; } }
+        if (k >= 0) for (const z of KI) { const c = (int[z] = int[z] || { n: 0, ok: 0 }); c.n++; if (good) c.ok++; }
         if (!apply(G)) { s = null; break; }
       }
       if (s === null) okHand = false; if (!okHand) continue; read++; if (!nb) continue; const A = HH.analyzeHand(h);
       out.push({ id: h.site + ':' + h.id, raw: h.raw, date: h.date, cards: h.heroCards, board: h.board, net: +((A.net[h.hero] || 0) / h.bb).toFixed(1), pot: +pot.toFixed(1), w });
     }
-    out.sort((a, b) => (b.w ? 1000 + b.w.sc : b.pot) - (a.w ? 1000 + a.w.sc : a.pot)); return { list: out, read, dec, off, kinds, total: hands.length };
+    out.sort((a, b) => (b.w ? 1000 + b.w.sc : b.pot) - (a.w ? 1000 + a.w.sc : a.pot)); return { list: out, read, dec, off, kinds, int, total: hands.length };
   }
 
   // ================= Tes adversaires, imités =================
@@ -94,6 +110,6 @@
   // Sépare les mains jamais vues des autres : un fichier importé deux fois ne compte qu'une fois.
   function fresh(text, seen) { const S = new Set(seen || []), out = []; let dup = 0; for (const raw of HH.split(text)) { const k = idOf(raw); if (S.has(k)) { dup++; continue; } S.add(k); out.push(raw); } return { hands: out, dup, seen: [...S].slice(-30000) }; }
 
-  const api = { RATE, BOT, PRIOR, typeOf, load, apply, toHero, realIdx, question, worth, scan, clone, lineup, fresh, idOf, did };
+  const api = { RATE, BOT, PRIOR, typeOf, load, apply, toHero, realIdx, question, worth, scan, INTENT, clone, lineup, fresh, idOf, did };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Parties = api;
 })(typeof window !== 'undefined' ? window : globalThis);

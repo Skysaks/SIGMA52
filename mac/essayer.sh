@@ -23,6 +23,6 @@ def v(k, f):
     if not f(r.get(k, '')): bad.append(f"{k} = {r.get(k)}")
 v('pret', lambda x: x in ('1', 'true')); v('accueil', lambda x: 'table' in x.lower()); v('reseau', lambda x: 'ferm' in x); v('debrief', lambda x: len(x) > 5 and 'nil' not in x and 'ERREUR' not in x)
 v('mains', lambda x: '300' in x); v('relecture', lambda x: x in ('1', 'true')); v('rejouer', lambda x: '?' in x); v('coup', lambda x: '?' in x); v('adversaires', lambda x: '5' in x)
-v('solveur', lambda x: 'act' in x); v('telechargement', lambda x: x in ('1', 'true')); v('sauvegarde', lambda x: x in ('1', 'true')); v('erreurs', lambda x: len(x.replace('\n', '').replace(' ', '')) < 20)
+v('recit', lambda x: 'true' in x and '?' in x); v('solveur', lambda x: 'act' in x); v('telechargement', lambda x: x in ('1', 'true')); v('sauvegarde', lambda x: x in ('1', 'true')); v('erreurs', lambda x: len(x.replace('\n', '').replace(' ', '')) < 20)
 print('OK : parcours complet' if not bad else 'ÉCHEC : ' + ' ; '.join(bad)); sys.exit(bool(bad))
 PY

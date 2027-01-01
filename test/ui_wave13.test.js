@@ -14,7 +14,7 @@ let AXE = null; try { AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js
       if (AXE) (await p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map((x) => `${x.id} × ${x.nodes.length} ${x.nodes[0].html.slice(0, 140)}`))).forEach((x) => errs.push(`${name} ${t} axe : ${x}`));
       if (SHOT) await p.screenshot({ path: `${SHOT}/${name[0]}-P${++shot}-${t.replace(/[^a-z]/gi, '')}.png`, fullPage: t.startsWith('accueil') || t === 'debrief' });
     };
-    await need('text=Tes vraies parties', 'section absente'); await need('[data-pimp]', 'import absent');
+    await need('text=Ta session', 'section absente'); await need('[data-pimp]', 'import absent');
     await p.setInputFiles('[data-pimp]', { name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('rien ici') }); await p.waitForTimeout(300); await need('[role=alert]', 'fichier illisible : pas de message');
     const txt = await p.evaluate(() => { const T = window.TableSim, t = new T.Table({ lineup: ['station', 'station', 'reg', 'maniaque', 'nit'], random: window.Engine.rng(12) }); for (let h = 0; h < 320; h++) { t.newHand(); let k = 0; while (!t.done && k++ < 300) { t.runBots(); if (!t.done) t.autoHero('station'); } } return t.exportHH(); });
     await p.setInputFiles('[data-pimp]', { name: 'session.txt', mimeType: 'text/plain', buffer: Buffer.from(txt) }); await p.waitForFunction(() => window.__S52.voie.ses?.mode === 'debrief', null, { timeout: 20000 }).catch(() => errs.push(name + ' débrief non ouvert')); await p.waitForTimeout(200);

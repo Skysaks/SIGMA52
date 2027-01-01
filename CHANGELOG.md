@@ -2,6 +2,22 @@
 
 Versions du labo, de la plus récente à la plus ancienne. Les limites qui restent sont décrites dans le [README](README.md#limites-connues).
 
+## v33 — 1er janvier 2027
+
+### Ajouté
+
+- **Raconter une main** : une phrase en français, tapée ou dictée, devient une main complète et rejouable. Sans réseau ni IA. L'aperçu se construit pendant la frappe ; ce qui n'est pas dit est complété par l'action la plus banale et signalé. Tout peut aussi se faire au doigt.
+- **Je vais jouer** : une intention par session, conseillée d'après ta fuite principale, huit questions d'échauffement, une heure de pause. Au retour, l'import mesure si tu l'as tenue, décision par décision.
+- **Je suis rentré** : résultat d'une session en salle rangé au journal en quatre champs.
+- **Et si ?** : après une décision, le même moment rejoué 600 fois avec chaque choix, mêmes cartes pour tous. Les résultats s'accumulent sous tes yeux.
+- **Mes mains** : toutes les mains à revoir, racontées ou importées, à filtrer, rejouer, modifier, partager.
+- Mouvements : cartes distribuées, réponses qui se posent, écrans qui arrivent. Rien ne bouge si le système demande moins d'animations.
+
+### Modifié
+
+- L'accueil réunit l'avant et l'après dans « Ta session » et affiche la session en cours.
+- Application Mac : « Je vais jouer » (⌘J), « Raconter une main » (⌘N), « Mes mains » (⌘L).
+
 ## v32 — 1er janvier 2027
 
 ### Ajouté
