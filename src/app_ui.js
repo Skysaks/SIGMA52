@@ -20,6 +20,7 @@
   ACT.theme = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; try { localStorage.setItem('sigma52.theme', theme); } catch (e) { /* ignoré */ } applyTheme(); X.AFTER[X.getTab()]?.(); };
   applyTheme();
   // Taille du texte : trois crans, gardés sur l'appareil.
+  const MAC = /Mac/.test(navigator.platform || ''); if (MAC) document.querySelectorAll('.hbtn.search kbd').forEach((k) => (k.textContent = '⌘ K'));
   const ZOOMS = [1, 1.15, 1.3]; let zoom = 1; try { zoom = +localStorage.getItem('sigma52.zoom') || 1; } catch (e) { /* stockage indisponible */ }
   function applyZoom() { document.documentElement.style.setProperty('--zoom', zoom); const b = $('#zoomBtn'); if (b) { const l = `Taille du texte : ${Math.round(zoom * 100)} % (changer)`; b.setAttribute('aria-label', l); b.title = l; } }
   ACT.zoom = () => { zoom = ZOOMS[(ZOOMS.indexOf(zoom) + 1) % 3]; try { localStorage.setItem('sigma52.zoom', zoom); } catch (e) { /* ignoré */ } applyZoom(); };
@@ -84,7 +85,7 @@
   // ---------------- Aide des raccourcis ----------------
   function help() {
     pal = null; const box = $('#cmdk'); box.hidden = false;
-    const rows = [['Ctrl K ou /', 'Recherche globale'], ['?', 'Cette aide'], ['Échap', 'Fermer'], ['Spots : 1 à 4', 'Répondre'], ['Spots : Entrée', 'Spot suivant'], ['Simulateur : F / C', 'Se coucher / parole ou suivre'], ['Simulateur : Entrée', 'Main suivante'], ['Replayer : ← →', 'Étape précédente / suivante'], ['Entraîneur : 1 à 5, Entrée', 'Répondre, spot suivant'], ['Test de niveau : 1 à 4, Entrée', 'Répondre, question suivante'], ['Table live : a s, k h…', 'Saisir une carte (valeur puis couleur)'], ['Table live : Retour, Entrée', 'Effacer la dernière carte, nouvelle main'], ['Entraînement éclair : 1 à 3, Entrée', 'Répondre, spot suivant']];
+    const rows = [[`${MAC ? '⌘' : 'Ctrl'} K ou /`, 'Recherche globale'], ['?', 'Cette aide'], ['Échap', 'Fermer'], ['Spots : 1 à 4', 'Répondre'], ['Spots : Entrée', 'Spot suivant'], ['Simulateur : F / C', 'Se coucher / parole ou suivre'], ['Simulateur : Entrée', 'Main suivante'], ['Replayer : ← →', 'Étape précédente / suivante'], ['Entraîneur : 1 à 5, Entrée', 'Répondre, spot suivant'], ['Test de niveau : 1 à 4, Entrée', 'Répondre, question suivante'], ['Table live : a s, k h…', 'Saisir une carte (valeur puis couleur)'], ['Table live : Retour, Entrée', 'Effacer la dernière carte, nouvelle main'], ['Entraînement éclair : 1 à 3, Entrée', 'Répondre, spot suivant']];
     box.innerHTML = `<div class="box" role="dialog" aria-label="Raccourcis clavier"><div style="padding:16px 18px"><h2>Raccourcis clavier</h2></div><ul>${rows.map(([k, d]) => `<li><div style="display:grid;grid-template-columns:180px 1fr;gap:10px;padding:8px 12px"><span class="mono">${k}</span><span>${d}</span></div></li>`).join('')}</ul><div class="foot"><button class="btn small" data-act="closehelp">Fermer</button></div></div>`;
   }
   ACT.closehelp = () => { $('#cmdk').hidden = true; $('#cmdk').innerHTML = ''; };

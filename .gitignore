@@ -2,3 +2,7 @@ node_modules/
 *.png
 .DS_Store
 !web/*.png
+
+mac/_sortie/
+mac/_essai/
+!mac/icone.png

@@ -107,7 +107,7 @@ t('session blanche : légale jusqu\'au bout, adversaires sans étiquette, la mé
   assert.ok(a > b, `méthode ${a}, hasard ${b}`);
 });
 t('tirage adaptatif : les places mal jouées reviennent plus souvent', () => {
-  const st = V.fresh(); st.d = { 'pos:BTN': { n: 20, ok: 4 } }; let w = 0, z = 0; for (let i = 0; i < 300; i++) { if (V.draw('r_open', st).table.pos === 'BTN') w++; if (V.draw('r_open', V.fresh()).table.pos === 'BTN') z++; } assert.ok(w > z * 1.2, `${w} contre ${z}`);
+  const st = V.fresh(); st.d = { 'pos:BTN': { n: 20, ok: 4 } }; let w = 0, z = 0; for (let i = 0; i < 1500; i++) { if (V.draw('r_open', st).table.pos === 'BTN') w++; if (V.draw('r_open', V.fresh()).table.pos === 'BTN') z++; } assert.ok(w > z * 1.2, `${w} contre ${z}`);
 });
 t('suite : après un permis, un terrain nouveau est toujours proposé', () => {
   const st = V.fresh(); let k = 0; while (V.nextGoal({ ...st }) && k++ < 10) { if (!st.permis[st.goal]) st.permis[st.goal] = '2027-01-01'; else { st.goal = V.nextGoal(st); st.permis[st.goal] = '2027-01-01'; } } assert.strictEqual(Object.keys(st.permis).length, 7);

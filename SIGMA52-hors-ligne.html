@@ -494,8 +494,17 @@ select:not([class]) { background: var(--surface); color: var(--ink); border: 1px
 .lcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; align-items: start; } .lcards.one { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); } .lcard { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 0 14px; } .lcard summary { list-style: none; padding: 12px 0; min-height: 44px; display: grid; gap: 2px; } .lcard summary::-webkit-details-marker { display: none; } .lcard summary span { font-size: 14px; color: var(--muted); } .lcard.auto summary span { color: var(--good); } .lcard.cur summary span { color: var(--accent); } .lcard > :not(summary) { margin-bottom: 12px; } .lalbum { max-width: 940px; }
 .runact { max-height: 78dvh; overflow-y: auto; }
 @media (max-width: 720px) { .vtiles.l4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lline { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vbars.l3 li { grid-template-columns: minmax(0, 1fr) 48px; } .vbars.l3 i { grid-row: 2; grid-column: 1 / -1; height: 8px; } .lo .vo { font-size: 15px; } .lstep { flex-wrap: nowrap; gap: 4px; justify-content: space-between; } .lstep li { padding: 4px 8px; font-size: 12.5px; } }
-.vall { display: none; justify-self: start; }
-@media (max-width: 720px) { .vall { display: inline-flex; align-items: center; } .vpath:not(.all) li:not(.near) { display: none; } }
+.vall { display: inline-flex; align-items: center; justify-self: start; } .vpath:not(.all) li:not(.near) { display: none; }
+/* v32 : tes vraies parties */
+.pimp { display: grid; gap: 14px; justify-items: start; background: var(--surface); box-shadow: var(--shadow); border-radius: var(--r); padding: 18px; } .pimp p { margin: 0; max-width: 62ch; }
+.vtiles .tile { display: grid; gap: 4px; align-content: start; background: var(--surface); box-shadow: var(--shadow); border-radius: var(--r); padding: 18px; cursor: pointer; } .vtiles .tile span { font-size: 14px; color: var(--muted); } .vtiles button:disabled { opacity: 1; cursor: default; } .vtiles button:disabled b { color: var(--muted); }
+label:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pthen { border-left: 3px solid currentColor; padding-left: 10px; }
+@media (max-width: 720px) { .vtiles .tile { padding: 14px; } .vtiles .tile span { font-size: 13px; line-height: 1.35; } }
+@media (min-width: 900px) { .vpath:not(.all) ol { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pimp { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 14px 18px; } }
+@media (max-width: 720px) { .vpath:not(.all) li.n4 { display: none; } }
+/* Fenêtre basse (MacBook) : choix côte à côte, table entière à l'écran */
+@media (min-width: 900px) and (max-height: 820px) { .vopts.lo.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .vopts.lo.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .vopts.lo .vo { padding-inline: 10px; } .vq .vt { max-width: min(100%, calc((100dvh - 300px) * 1.32)); margin-inline: auto; } }
 
 </style>
 <a class="skip" href="#view">Aller au contenu</a>
@@ -9120,7 +9129,8 @@ select:not([class]) { background: var(--surface); color: var(--ink); border: 1px
       if (kind === 'real') {
         setTimeout(() => window.__S52.onRealImport?.(text), 0);
         state.notes.lastImport = { hands: r.hands, bb100: me.hands ? me.netBB / me.hands * 100 : 0, ev100: r.ev100, from: r.from, to: r.to, leaks: r.leaks.limps.length + r.leaks.tooLoose.length + r.leaks.tooTight.length, at: today() };
-        for (const o of r.opponents) {
+        const nw = window.__S52.freshOnly ? window.__S52.freshOnly(text) : null, src = !nw || !nw.dup ? r.opponents : nw.hands.length ? HH.analyze(nw.hands.join('\n\n\n')).opponents : [];
+        for (const o of src) {
           const prev = state.notes.opponents[o.name] || { hands: 0, vpip: 0, pfr: 0, aggr: 0, calls: 0, sd: 0, sawFlop: 0 };
           state.notes.opponents[o.name] = { hands: prev.hands + o.hands, vpip: prev.vpip + o.vpip, pfr: prev.pfr + o.pfr, aggr: prev.aggr + o.aggr, calls: prev.calls + o.calls, sd: prev.sd + o.sd, sawFlop: prev.sawFlop + o.sawFlop, at: today() };
         }
@@ -20120,8 +20130,8 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   // Mains entières contre des adversaires sans étiquette : tu vois ce qu'ils font, pas ce qu'ils sont. Correction indulgente : la réponse
   // de la méthode avec ou sans connaissance du type est acceptée.
   function session(o = {}) {
-    const r = o.random || Math.random, live = !!o.live, L = live ? Array.from({ length: 7 }, () => pick(['station', 'station', 'action', 'nit', 'prolive', 'station'], r)) : FR.lineup(r);
-    const t = new TS.Table({ lineup: L, random: r, sb: 0.5, bb: 1, stack: 100 }); return { t, L, live, h: 0, N: o.hands || 20, net: 0, curve: [0], cnt: L.map(() => ({ h: 0, play: 0, limp: 0, raise: 0 })), log: [], done: false };
+    const r = o.random || Math.random, live = !!o.live, L = o.lineup ? o.lineup.slice() : live ? Array.from({ length: 7 }, () => pick(['station', 'station', 'action', 'nit', 'prolive', 'station'], r)) : FR.lineup(r);
+    const t = new TS.Table({ lineup: L, random: r, sb: 0.5, bb: 1, stack: 100 }); if (o.names) o.names.forEach((n, i) => { if (n) t.players[i + 1].name = n; }); return { t, L, names: o.names || null, live, h: 0, N: o.hands || 20, net: 0, curve: [0], cnt: L.map(() => ({ h: 0, play: 0, limp: 0, raise: 0 })), log: [], done: false };
   }
   // Avance jusqu'à ta prochaine décision ; renvoie une question, ou null en fin de session.
   const SKILL_OF = { open: 'entrer', valeur: 'valeur', payer: 'payer', bluff: 'bluff', iso: 'iso', face: 'face', face3: 'face', tirage: 'tirage' };
@@ -20136,7 +20146,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
       if (t.street === 'pre' && d.type === 'fold' && n.type === 'fold' && TS.handPct(t.players[0].cards) > 0.6) { t.act('fold'); continue; }
       const x = V.options(t, d, s.live), y = V.options(t, n, s.live), ok = new Set(x.ok); if (n.type !== 'raise' && y.opts.length === x.opts.length) y.ok.forEach((k) => ok.add(k));
       if (ok.size >= x.opts.length) { s.raw = x.opts; act(s, x.best); continue; } // toutes les réponses se défendent : rien à apprendre
-      const snapT = V.snapshot(t); snapT.story = snapT.story.map(([a, b]) => [a, b.replace(/(?:Fish|Maniaque|Serré|Régulier) \((\w+)\)/g, '$1')]); snapT.seats.forEach((z, i) => { if (i) { const c = s.cnt[i - 1]; z.tag = c.h ? `joue ${c.play}/${c.h}` : 'nouveau'; } });
+      const snapT = V.snapshot(t); snapT.story = snapT.story.map(([a, b]) => [a, b.replace(/(?:Fish|Maniaque|Serré|Régulier) \((\w+)\)/g, '$1')]); snapT.seats.forEach((z, i) => { if (i) { const c = s.cnt[i - 1]; z.tag = s.names?.[i - 1] ? s.names[i - 1].slice(0, 9) : c.h ? `joue ${c.play}/${c.h}` : 'nouveau'; } });
       s.raw = x.opts; return { kind: 'table', skill: SKILL_OF[d.rule] || 'valeur', rule: d.rule, live: s.live, table: snapT, opts: x.opts.map((z) => ({ l: z.l, type: z.type, note: z.note || null })), ok: [...ok], best: x.best, why: d.why, cost: +(L.toCall / t.bb).toFixed(1), lv: t.street === 'pre' ? null : PB.level(t.players[0].cards, t.board).lv, sid: `s:${Date.now().toString(36)}${s.log.length}`, sess: true };
     }
     return null;
@@ -20451,6 +20461,106 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Lire = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
+<script data-s52>// Tes vraies parties : une main d'historique rejouée sur la table d'entraînement, tes décisions à revoir, tes adversaires imités.
+// Tout se fait après la session, sur des fichiers que la room t'a laissés. Logique pure : aucune interface ici.
+(function (root) {
+  const req = (n, f) => root[n] || require(f);
+  const E = req('Engine', './engine.js'), HH = req('HH', './hh.js'), TS = req('TableSim', './table.js'), PB = req('Playbook', './playbook.js'), V = req('Voie', './voie.js'), L = req('Lire', './lire.js');
+
+  // ================= Type d'un adversaire =================
+  // RATE : repères humains des petites limites (mains jouées, mains relancées), choisis comme dans hh.js. BOT : ce que font réellement nos quatre robots,
+  // mesuré sur 12 000 mains (mains jouées, relancées, mises ou relances par call après le flop) ; sert à régler les imitations.
+  const RATE = { station: [0.46, 0.08], maniaque: [0.5, 0.33], nit: [0.13, 0.1], reg: [0.24, 0.19] }, BOT = { station: [0.56, 0.05, 0.52], maniaque: [0.442, 0.357, 2.6], nit: [0.095, 0.079, 2.8], reg: [0.208, 0.168, 3] }, PRIOR = { station: 0.3, maniaque: 0.1, nit: 0.15, reg: 0.45 };
+  // Probabilité de chaque type d'après mains jouées et relancées. Les comptes sont amortis : un humain n'est jamais exactement un de nos types.
+  function typeOf(o) {
+    const n = o?.hands || 0, k = Math.min(1, 40 / Math.max(1, n)), v = (o?.vpip || 0) * k, p = (o?.pfr || 0) * k, N = n * k, s = {}; let T = 0;
+    for (const t in RATE) { const [a, b] = RATE[t]; s[t] = Math.log(PRIOR[t]) + v * Math.log(a) + (N - v) * Math.log(1 - a) + p * Math.log(b) + (N - p) * Math.log(1 - b); }
+    const mx = Math.max(...Object.values(s)); for (const t in s) T += s[t] = Math.exp(s[t] - mx); const best = Object.keys(s).sort((a, b) => s[b] - s[a])[0];
+    return { t: best, p: s[best] / T, n };
+  }
+
+  // ================= Une vraie main sur la table =================
+  const ST = ['pre', 'flop', 'turn', 'river'];
+  // Renvoie { h, t, acts, k } prêt à avancer, ou null si la main ne se reconstruit pas (bouton mort, straddle, héros absent).
+  function load(h, typeFn, r = Math.random) {
+    if (!h || !h.hero || !h.heroCards || h.heroCards.length !== 2 || !(h.bb > 0) || h.rit) return null;
+    const bb = h.bb, seats = h.seats.filter((s) => h.actions.some((a) => a.p === s.name)).sort((a, b) => a.seat - b.seat), n = seats.length, me = seats.findIndex((s) => s.name === h.hero); if (n < 2 || n > 10 || me < 0) return null;
+    const P = seats.slice(me).concat(seats.slice(0, me)), idx = Object.fromEntries(P.map((s, i) => [s.name, i])), btn = P.findIndex((s) => s.seat === h.button); if (btn < 0) return null;
+    const posts = h.actions.filter((a) => a.type === 'post'), sb = posts.find((a) => a.kind === 'sb'), big = posts.filter((a) => a.kind === 'bb'); if (!sb || !big.length || posts.some((a) => a.kind === 'straddle')) return null;
+    const t = new TS.Table({ lineup: P.slice(1).map((s) => typeFn(s.name)), random: r, sb: h.sb / bb, bb: 1, stack: 100 }); t.rebuy = false;
+    t.players.forEach((p, i) => { p.stack = P[i].stack / bb; if (i) p.name = P[i].name; }); t.button = (btn - 1 + n) % n; t.newHand();
+    if (P[t.sbi].name !== sb.p || !big.some((a) => idx[a.p] === t.bbi)) return null;
+    // Cartes : les tiennes, celles montrées à l'abattage ; les autres restent inconnues (tirées au hasard, jamais affichées).
+    const used = new Set([...h.heroCards, ...h.board]), known = {}; for (const [p, c] of Object.entries(h.shown)) if (p in idx && p !== h.hero && c?.length === 2) { known[idx[p]] = c; c.forEach((x) => used.add(x)); }
+    const deck = Array.from({ length: 52 }, (_, i) => i).filter((c) => !used.has(c)); for (let i = deck.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    t.players.forEach((p, i) => { p.cards = i === 0 ? h.heroCards.slice() : known[i] ? known[i].slice() : [deck.pop(), deck.pop()]; }); t.deck = deck.concat(h.board.slice().reverse());
+    for (const a of posts) { const i = idx[a.p]; if (i === undefined) return null; if (a.kind === 'ante') t.dead(i, a.amt / bb, 'ante'); else if (a.kind === 'both') { t.dead(i, h.sb / bb, 'small blind'); t.post(i, 1, 'big blind'); } else if (a.kind === 'bb' && i !== t.bbi) t.post(i, a.amt / bb, 'big blind'); }
+    return { h, t, idx, known, acts: h.actions.filter((a) => a.type !== 'post' && ST.includes(a.street)), k: 0 };
+  }
+  // Joue l'action notée dans l'historique. false si l'historique et la table ne racontent pas la même chose.
+  function apply(G) {
+    const a = G.acts[G.k], t = G.t; if (!a || t.done || G.idx[a.p] !== t.toAct || a.street !== t.street) return false; const bb = G.h.bb, Lg = t.legal(); G.k++;
+    if (a.type === 'folds') { if (Lg.canCheck) return false; t.act('fold'); } else if (a.type === 'checks') { if (!Lg.canCheck) return false; t.act('check'); } else if (a.type === 'calls') t.act('call'); else t.act('raise', a.allin ? Lg.maxTo : (a.to || a.amt) / bb);
+    return true;
+  }
+  // Avance jusqu'à ta prochaine décision : true si c'est à toi, false si la main est finie, null si elle ne se lit pas.
+  function toHero(G) { for (let g = 0; g < 200; g++) { if (G.t.done) return false; const a = G.acts[G.k]; if (!a) return false; if (G.idx[a.p] === 0 && G.t.toAct === 0 && a.street === G.t.street) return true; if (!apply(G)) return null; } return null; }
+  // Ton action ce jour-là, parmi les choix proposés.
+  function realIdx(opts, a, bb) {
+    if (a.type === 'folds' || a.type === 'checks') return opts.findIndex((o) => o.type === 'fold' || o.type === 'check'); if (a.type === 'calls') return opts.findIndex((o) => o.type === 'call');
+    const to = (a.to || a.amt) / bb; let b = -1, d = Infinity; opts.forEach((o, i) => { if (o.type === 'raise' && Math.abs(o.to - to) < d) { d = Math.abs(o.to - to); b = i; } }); return b;
+  }
+  const n1 = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
+  const did = (a, bb) => ({ folds: 'tu t\'es couché', checks: 'tu as dit parole', calls: `tu as payé ${n1(a.amt / bb)} bb`, bets: `tu as misé ${n1(a.amt / bb)} bb`, raises: `tu as relancé à ${n1((a.to || a.amt) / bb)} bb` })[a.type] + (a.allin ? ', à tapis' : '');
+  // Question posée à ta décision : choix, réponses acceptées, explication, et lecture de l'adversaire si tu es seul contre lui.
+  function question(G, r = Math.random) {
+    const t = G.t, d = PB.decide(t, 0, {}), o = V.options(t, d, false), R = L.read(t, r), q = { opts: o.opts, ok: o.ok, best: o.best, why: d.why }, J = R ? L.judge(q, R, t.street === 'river') : q, a = G.acts[G.k], k = realIdx(o.opts, a, G.h.bb);
+    return { opts: o.opts, ok: J.ok, best: J.best, why: J.why, rule: d.rule, R, real: k, did: did(a, G.h.bb), street: t.street, same: k >= 0 && J.ok.includes(k) };
+  }
+  // Une décision vaut la peine d'être posée si elle n'est pas évidente : pas de couché d'office avant le flop, pas de question où tout est juste.
+  const worth = (G, q) => q.ok.length < q.opts.length && (G.t.street !== 'pre' || !q.same || TS.handPct(G.t.players[0].cards) < 0.3);
+
+  // Mains à revoir : d'abord celles où ta décision s'écarte de la méthode, puis les plus gros pots. `perte` : estimation en bb quand le prix suffit à la calculer.
+  function scan(hands, typeFn, r = Math.random) {
+    const out = [], kinds = {}; let read = 0, dec = 0, off = 0;
+    for (const h of hands) {
+      const G = load(h, typeFn, r); if (!G) continue; let s, w = null, nb = 0, pot = 0, okHand = true;
+      while ((s = toHero(G)) === true) {
+        const t = G.t, d = PB.decide(t, 0, {}), o = V.options(t, d, false), a = G.acts[G.k], k = realIdx(o.opts, a, h.bb), pf = t.street === 'pre', far = k >= 0 && !o.ok.includes(k); pot = t.pot; dec++;
+        if (!pf || far || TS.handPct(t.players[0].cards) < 0.3) nb++;
+        if (far) { const q = question(G, r); if (!q.same && worth(G, q)) { off++; const b = q.opts[q.best].type, kk = (pf ? 'pre:' : '') + ({ folds: 'fold', checks: 'check', calls: 'call' }[a.type] || 'raise') + '>' + b; const kd = (kinds[kk] = kinds[kk] || { n: 0, bb: 0 }); kd.n++; const c = q.R?.call, bad = c !== null && c !== undefined && ((a.type === 'calls' && c < 0) || (a.type === 'folds' && c > 0)) ? Math.abs(c) : null, sc = (kd.bb += bad || 0, bad ?? 0.12 * t.pot) + (pf ? 0 : 0.5); if (!w || sc > w.sc) w = { sc, street: t.street, did: q.did, best: q.opts[q.best].l.replace(' · ', ', '), why: q.why, perte: bad, pot: +t.pot.toFixed(1) }; } }
+        if (!apply(G)) { s = null; break; }
+      }
+      if (s === null) okHand = false; if (!okHand) continue; read++; if (!nb) continue; const A = HH.analyzeHand(h);
+      out.push({ id: h.site + ':' + h.id, raw: h.raw, date: h.date, cards: h.heroCards, board: h.board, net: +((A.net[h.hero] || 0) / h.bb).toFixed(1), pot: +pot.toFixed(1), w });
+    }
+    out.sort((a, b) => (b.w ? 1000 + b.w.sc : b.pot) - (a.w ? 1000 + a.w.sc : a.pot)); return { list: out, read, dec, off, kinds, total: hands.length };
+  }
+
+  // ================= Tes adversaires, imités =================
+  // Un robot réglé sur les statistiques d'un vrai joueur. Peu de mains : il reste proche de son type ; beaucoup de mains : il joue ses propres chiffres.
+  const K = 40, mixr = (x, n, base) => (x + K * base) / (n + K), clip = (x, a, b) => Math.max(a, Math.min(b, x));
+  function clone(name, o) {
+    const T = typeOf(o), b = TS.PROFILES[T.t], [rv, rp] = RATE[T.t], n = o.hands, v = mixr(o.vpip, n, rv), p = Math.min(v, mixr(o.pfr, n, rp)), [bv, bp, base] = BOT[T.t], af = ((o.aggr || 0) + 8 * base) / ((o.calls || 0) + 8), g = clip(af / base, 0.6, 1.6);
+    const key = 'vrai:' + name; TS.PROFILES[key] = { ...b, label: name, like: T.t, vpip: clip(b.vpip * (v / bv), 0.06, 0.9), pfr: clip(b.pfr * (p / bp), 0.02, 0.7), bluff: clip(b.bluff * g, 0.01, 0.5), cbet: clip((b.cbet || 0.4) * Math.sqrt(g), 0.1, 0.95) };
+    return { key, type: T.t, p: T.p, v, pf: p, n };
+  }
+  // Table de cinq : les vrais joueurs les plus vus (30 mains au moins), complétée par des joueurs types.
+  function lineup(opp, r = Math.random, min = 30) {
+    const L0 = Object.entries(opp || {}).filter(([, o]) => o.hands >= min).sort((a, b) => b[1].hands - a[1].hands).slice(0, 12); for (let i = L0.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [L0[i], L0[j]] = [L0[j], L0[i]]; }
+    const C = L0.slice(0, 5).map(([n, o]) => ({ name: n, ...clone(n, o) })), keys = C.map((c) => c.key), fill = ['station', 'reg', 'station', 'nit']; while (keys.length < 5) keys.push(fill[keys.length % 4]); return { keys, C, known: L0.length };
+  }
+
+  // ================= Mains déjà comptées =================
+  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+  const idOf = (raw) => hash((raw.split('\n')[0].match(/(?:HandId: #|Hand #)([\w-]+)/) || [, raw.slice(0, 90)])[1]);
+  // Sépare les mains jamais vues des autres : un fichier importé deux fois ne compte qu'une fois.
+  function fresh(text, seen) { const S = new Set(seen || []), out = []; let dup = 0; for (const raw of HH.split(text)) { const k = idOf(raw); if (S.has(k)) { dup++; continue; } S.add(k); out.push(raw); } return { hands: out, dup, seen: [...S].slice(-30000) }; }
+
+  const api = { RATE, BOT, PRIOR, typeOf, load, apply, toHero, realIdx, question, worth, scan, clone, lineup, fresh, idOf, did };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Parties = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
 <script data-s52>// Voie rapide : l'accueil à une seule action, et l'écran d'entraînement plein cadre (leçon d'une minute → décisions → rappels → permis de jouer).
 // La logique (compétences, exercices, maîtrise, permis) est dans voie.js ; ici, uniquement l'interface.
 (function () {
@@ -20508,7 +20618,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   // Question suivante : une fois sur cinq, une compétence déjà validée revient (l'alternance ancre mieux que le bloc).
   function nextQ() {
     const s = st();
-    if (ses.mode === 'sess') { const q = V.step(ses.S); if (!q) { ses.phase = 'who'; return; } return ask(q.skill, { q }); }
+    if (ses.mode === 'sess') { const q = V.step(ses.S); if (!q) { ses.phase = ses.S.names ? 'end' : 'who'; return; } return ask(q.skill, { q }); }
     if (ses.mode === 'blitz') { if (Date.now() >= ses.t1 || ses.bad3 >= 3) return endBlitz(); return ask(ses.pool[(Math.random() * ses.pool.length) | 0], { q: null }); }
     if (ses.mode === 'exam') { if (ses.i >= ses.plan.length) return endExam(); return ask(ses.plan[ses.i], { q: null }); }
     if (ses.mode === 'recall') { if (ses.i >= ses.list.length) { ses.phase = 'end'; return; } const it = ses.list[ses.i]; return ask(it.id, { q: it.q || null, err: !!it.q, last: it.last }); }
@@ -20679,13 +20789,14 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   const seg = (act, cur, L, lab) => `<div class="seg" role="group" aria-label="${lab}">${L.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
   function homeHTML(old) {
     const s = st(), N = nextStep(), g = progress(), per = s.permis[s.goal], begun = Object.values(s.k).some((k) => k.n), nx = V.nextSkill(s), loop = per && X.loopCard ? X.loopCard() : '';
-    const step = (id, i) => { const k = V.byId[id], ok = V.done(s, id), cur = id === nx, c = cost(id); return `<li class="${Math.abs(i - Math.max(0, g.P.indexOf(nx)) - 0.5) < 2 ? 'near' : ''}"><button class="vstep ${ok ? 'ok' : cur ? 'cur' : ''}" data-act="vskill" data-id="${id}"><span class="vn">${ok ? ICO.ok : i + 1}</span><span class="vl"><b>${esc(k.t)}</b><span>${ok ? 'Validé' : s.k[id]?.n ? `Encore ${plur(V.left(k, s.k[id], s.start), 'réponse')} environ` : c ? rank(id) : k.kind === 'quiz' ? 'Questions courtes' : ['reg', 'mttpro', 'expert'].includes(k.route) && k.kind === 'gen' ? 'Corrigé au solveur' : 'Exercices'}</span></span>${ICO.go}</button></li>`; };
+    const from = Math.max(0, Math.min(g.P.length - 4, (nx ? g.P.indexOf(nx) : g.P.length) - 1)); // le chemin replié : l'étape en cours et ses voisines
+    const step = (id, i) => { const k = V.byId[id], ok = V.done(s, id), cur = id === nx, c = cost(id); return `<li class="${i >= from && i < from + 4 ? (i === from + 3 ? 'near n4' : 'near') : ''}"><button class="vstep ${ok ? 'ok' : cur ? 'cur' : ''}" data-act="vskill" data-id="${id}"><span class="vn">${ok ? ICO.ok : i + 1}</span><span class="vl"><b>${esc(k.t)}</b><span>${ok ? 'Validé' : s.k[id]?.n ? `Encore ${plur(V.left(k, s.k[id], s.start), 'réponse')} environ` : c ? rank(id) : k.kind === 'quiz' ? 'Questions courtes' : ['reg', 'mttpro', 'expert'].includes(k.route) && k.kind === 'gen' ? 'Corrigé au solveur' : 'Exercices'}</span></span>${ICO.go}</button></li>`; };
     return `<section class="vhome"><h1>${esc(N.t)}</h1><p class="lead">${esc(N.d)}</p>
       <div class="row vcta">${big(N.act, N.btn, 'id="vmain"')}${!per && nx ? `<button class="btn xl ghost" data-act="vexam">Passer le permis directement</button>` : per && N.act !== 'vsheet' ? '<button class="btn xl ghost" data-act="vsheet">Fiche de session</button>' : ''}</div>
       ${!per || !g.d || g.d < g.P.length ? `<div class="vseg" role="img" aria-label="${g.d} compétences validées sur ${g.P.length}">${g.P.map((id) => `<i class="${V.done(s, id) ? 'on' : id === nx ? 'cur' : ''}"></i>`).join('')}</div>` : ''}</section>
       <section class="vset"><div><h2>Où veux-tu jouer ?</h2>${seg('vgoal', s.goal, [['cash', 'Cash en ligne'], ['tournoi', 'Tournois'], ['expresso', 'Expresso'], ['live', 'Casino']], 'Terrain')}${seg('vgoal', s.goal, [['reg', 'Régulier'], ['mttpro', 'Tournoi avancé'], ['expert', 'Expert']], 'Aller plus loin')}<p class="note">${esc(V.ROUTES[s.goal].d)}</p></div>
       ${begun ? '' : `<div><h2>Tu pars de</h2>${seg('vstart', s.start, [['zero', 'Zéro'], ['bases', 'Je connais les bases']], 'Niveau de départ')}<p class="note">${s.start === 'zero' ? 'On commence par les règles.' : 'Trois bonnes réponses suffisent pour passer ce que tu sais déjà.'}</p></div>`}</section>
-      ${loop}${X.vx.read ? X.vx.read(s) : ''}<section class="vpath${allSteps ? ' all' : ''}"><h2>Le chemin</h2><ol>${g.P.map(step).join('')}<li><button class="vstep ${per ? 'ok' : !nx ? 'cur' : ''}" data-act="${per ? 'vsheet' : 'vexam'}"><span class="vn">${per ? ICO.ok : '★'}</span><span class="vl"><b>${GOAL_T[s.goal]}</b><span>${per ? 'Obtenu, voir la fiche de session' : `${V.EXAM[s.goal].n} décisions, ${V.EXAM[s.goal].need} justes`}</span></span>${ICO.go}</button></li></ol><button class="btn ghost vall" data-act="vall" aria-expanded="${allSteps}">${allSteps ? 'Réduire' : `Voir les ${g.P.length} étapes`}</button></section>
+      ${loop}${X.vx.read ? X.vx.read(s) : ''}<section class="vpath${allSteps ? ' all' : ''}"><h2>Le chemin</h2><ol>${g.P.map(step).join('')}<li class="${nx ? '' : 'near'}"><button class="vstep ${per ? 'ok' : !nx ? 'cur' : ''}" data-act="${per ? 'vsheet' : 'vexam'}"><span class="vn">${per ? ICO.ok : '★'}</span><span class="vl"><b>${GOAL_T[s.goal]}</b><span>${per ? 'Obtenu, voir la fiche de session' : `${V.EXAM[s.goal].n} décisions, ${V.EXAM[s.goal].need} justes`}</span></span>${ICO.go}</button></li></ol><button class="btn ghost vall" data-act="vall" aria-expanded="${allSteps}">${allSteps ? 'Réduire' : `Voir les ${g.P.length} étapes`}</button></section>
       ${X.vx.tiles ? X.vx.tiles(s) : ''}
       <details class="vlab"${s.lab ? ' open' : ''} id="vlab"><summary>Tableau de bord complet : plan du jour, révisions, programme, bankroll</summary><div class="vlabin">${s.lab ? old() : ''}</div></details>`;
   }
@@ -20723,10 +20834,10 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
     if (S.phase === 'who') return `${vx.top(1, 'Dernière question')}<section class="runbody"><h1 class="runq" tabindex="-1">Qui est le fish ?</h1><p class="lead">Un seul joueur suffit, s'il y en a plusieurs.</p><div class="vradar">${s.cnt.map((c, i) => `<button class="vr" data-act="vwho" data-i="${i}"><b class="vra">${i + 1}</b><span class="vrt"><strong>${PLACE(i, s.cnt.length)}</strong><span class="vrc"><i>joue <b>${c.play}/${c.h}</b></i><i>relance <b>${c.raise}</b></i></span></span></button>`).join('')}</div></section>`;
     const L = s.log, good = L.filter((x) => x.ok).length, bad = L.filter((x) => !x.ok), g = L.filter((x) => x.grave).length, by = {}; L.forEach((x) => { const b = (by[x.q.skill] = by[x.q.skill] || { n: 0, ok: 0 }); b.n++; if (x.ok) b.ok++; });
     const T = { station: 'Fish', action: 'Joueur d\'action', maniaque: 'Maniaque', nit: 'Serré', reg: 'Régulier', prolive: 'Régulier' };
-    return `${vx.top(1, 'Bilan')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${good} décisions justes sur ${L.length}</h1><p class="vrule">${S.whoOk ? 'Tu as trouvé le fish.' : `Le fish était ailleurs : ${s.L.map((x, i) => (x === 'station' ? PLACE(i, s.L.length).toLowerCase() : '')).filter(Boolean).join(', ') || 'il n\'y en avait pas'}.`}${g ? ` ${plur(g, 'erreur grave', 'erreurs graves')}.` : ''}</p>
+    return `${vx.top(1, 'Bilan')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${good} décisions justes sur ${L.length}</h1><p class="vrule">${s.names ? 'Contre tes vrais adversaires, imités.' : S.whoOk ? 'Tu as trouvé le fish.' : `Le fish était ailleurs : ${s.L.map((x, i) => (x === 'station' ? PLACE(i, s.L.length).toLowerCase() : '')).filter(Boolean).join(', ') || 'il n\'y en avait pas'}.`}${g ? ` ${plur(g, 'erreur grave', 'erreurs graves')}.` : ''}</p>
       ${spark(s.curve)}<p class="note">Résultat : ${sg(s.net, 1)} bb en ${s.N} mains. Sur si peu de mains, c'est surtout du hasard : regarde tes décisions.</p>
       <ul class="vbars good">${Object.entries(by).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).map(([id, b]) => `<li><span>${esc(V.byId[id]?.t || id)}</span><i style="--w:${Math.max(2, (b.ok / b.n) * 100)}%"></i><b>${b.ok}/${b.n}</b></li>`).join('')}</ul>
-      <p class="note">À la table : ${s.L.map((x, i) => `${PLACE(i, s.L.length).toLowerCase()}, ${T[x].toLowerCase()}`).join(' ; ')}.</p>${errList(bad)}</section>${vx.foot(`<div class="row vtwo"><button class="btn xl" data-act="vclose">Terminer</button>${vx.big('vsessgo', 'Encore 20 mains')}</div>`)}`;
+      <p class="note">À la table : ${s.L.map((x, i) => `${PLACE(i, s.L.length).toLowerCase()}, ${s.names?.[i] ? esc(s.names[i]) : T[x].toLowerCase()}`).join(' ; ')}.</p>${errList(bad)}</section>${vx.foot(`<div class="row vtwo"><button class="btn xl" data-act="vclose">Terminer</button>${vx.big(s.names ? 'pclones' : 'vsessgo', 'Encore 20 mains')}</div>`)}`;
   };
 
   // ================= Trois minutes =================
@@ -20815,7 +20926,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   // ================= Accueil =================
   vx.read = (s) => {
     const T = { cartes: L.tally(s, 'cartes'), habits: L.tally(s, 'habits'), salle: L.tally(s, 'salle') }, due = Object.values(s.motifs || {}).filter((x) => x.m && x.due <= today()).length, line = (t) => (t.seen ? `${t.auto} automatiques sur ${t.all}` : `${t.all} à reconnaître`);
-    return `<section class="vmore"><h2>Lire une table</h2><div class="vtiles l4"><button data-act="lcoup" class="big"><b>Dans le coup</b><span>Une vraie main, une question à la fois : ce que tu as, ce qu'il a, le prix, l'action, la conclusion.</span>${s.coup ? `<em>${plur(s.coup.n, 'coup lu', 'coups lus')}</em>` : ''}</button>
+    return `<section class="vmore"><h2>Lire une table</h2><div class="vtiles l4"><button data-act="lcoup" class="big"><b>Dans le coup</b><span>Une main jouée jusqu'au bout, une question à la fois : ce que tu as, ce qu'il a, le prix, l'action, la conclusion.</span>${s.coup ? `<em>${plur(s.coup.n, 'coup lu', 'coups lus')}</em>` : ''}</button>
       <button data-act="lflash" data-p="cartes"><b>Motifs éclair</b><span>Mains, tirages, tableaux, cartes qui tombent</span><em>${line(T.cartes)}</em></button><button data-act="lflash" data-p="habits"><b>Habitudes de jeu</b><span>Une suite d'actions, ce qu'elle cache</span><em>${line(T.habits)}</em></button><button data-act="lflash" data-p="salle"><b>Comportements</b><span>Gestes, rythme, paroles, signes en ligne</span><em>${line(T.salle)}</em></button><button data-act="lalbum"><b>Album</b><span>Tout ce qui se reconnaît, et ce que ça vaut</span>${due ? `<em>${plur(due, 'motif')} à revoir</em>` : ''}</button></div></section>`;
   };
 
@@ -20856,7 +20967,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   ACT.lcoupgo = () => { const live = st().goal === 'live', P = live ? ['station', 'station', 'nit', 'maniaque', 'reg'] : ['station', 'station', 'reg', 'nit', 'maniaque']; for (let i = 4; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [P[i], P[j]] = [P[j], P[i]]; } vx.ses = { mode: 'coup', phase: 'play', t: new TS.Table({ lineup: P, sb: 0.5, bb: 1, stack: 100 }), hand: 0, log: [], notes: [], a: null }; advance(); vx.show(); };
   // Joue la méthode jusqu'à une décision qui se lit : après le flop, un seul adversaire, une ligne connue.
   function advance() {
-    const S = vx.ses, t = S.t; S.L = null; S.a = null;
+    const S = vx.ses, t = S.t; S.L = null; S.a = null; if (S.src) return S.src.next(S);
     for (let g = 0; g < 4000; g++) {
       if (!S.run) { if (S.hand >= HANDS) { S.phase = 'end'; const s = st(); s.coup = { n: (s.coup?.n || 0) + S.hand, at: today() }; vx.save(); return; } t.players.forEach((p) => (p.stack = 100)); t.newHand(); S.run = true; S.spots = 0; }
       t.runBots(); if (t.done) { S.run = false; if (S.spots) { S.phase = 'show'; S.end = finish(t, S); return; } continue; }
@@ -20879,20 +20990,24 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   ACT.lnext = () => {
     const S = vx.ses; if (!S) return; if (S.mode === 'flash') { nextTrial(); return vx.show(); }
     if (S.phase === 'show') { S.phase = 'play'; advance(); return vx.show(); }
-    S.k++; S.a = null; if (S.k >= S.L.length) { const o = S.raw[S.act], t = S.t, G = t.legal(); t.act(o.type === 'fold' && G.canCheck ? 'check' : o.type === 'check' && !G.canCheck ? 'fold' : o.type, o.type === 'raise' ? Math.min(G.maxTo, Math.max(o.to, G.minTo)) : 0); advance(); } vx.show();
+    S.k++; S.a = null; if (S.k >= S.L.length && S.src) { S.src.played(S); advance(); } else if (S.k >= S.L.length) { const o = S.raw[S.act], t = S.t, G = t.legal(); t.act(o.type === 'fold' && G.canCheck ? 'check' : o.type === 'check' && !G.canCheck ? 'fold' : o.type, o.type === 'raise' ? Math.min(G.maxTo, Math.max(o.to, G.minTo)) : 0); advance(); } vx.show();
   };
   const stepper = (S) => `<ol class="lstep" aria-label="Étapes">${L.STEPS.filter((k) => S.L.some((x) => x.k === k)).map((k) => { const i = S.L.findIndex((x) => x.k === k), d = i < S.k || (i === S.k && S.a !== null); return `<li class="${d ? (S.done[i] ? 'ok' : 'ko') : i === S.k ? 'cur' : ''}"${i === S.k ? ' aria-current="step"' : ''}>${L.STEP_FR[k]}</li>`; }).join('')}</ol>`;
   vx.VIEW.coup = (S) => {
     if (S.phase === 'intro') { const s = st().steps || {}; return `${vx.top(0, 'Dans le coup')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">Dans le coup</h1><p class="vrule">Six mains. À chaque décision, tu penses dans l'ordre des bons joueurs.</p><ol class="lhow"><li><b>Vois</b> ce que tu as vraiment.</li><li><b>Comprends</b> ce qu'il tient, d'après ce qu'il a fait.</li><li><b>Compare</b> tes chances et le prix.</li><li><b>Agis.</b></li><li><b>Conclus</b> : une phrase à garder sur ce joueur.</li></ol><p class="note">Une étape que tu réussis toujours s'efface peu à peu. À la fin de la main, ses cartes sont montrées.${Object.keys(s).length ? ` Aujourd'hui tu réussis le mieux « ${L.STEP_FR[Object.keys(s).sort((a, b) => rate(s[b]) - rate(s[a]))[0]]} ».` : ''}</p></section>${vx.foot(vx.big('lcoupgo', 'Distribuer'))}`; }
+    const HN = S.N || HANDS; if (S.src && S.phase === 'end') return S.src.endHTML(S);
     if (S.phase === 'end') { const by = {}; S.log.forEach((x) => { const b = (by[x.k] = by[x.k] || { n: 0, ok: 0 }); b.n++; if (x.ok) b.ok++; }); const weak = Object.keys(by).sort((a, b) => by[a].ok / by[a].n - by[b].ok / by[b].n)[0], tip = { voir: ['Motifs éclair', 'cartes'], comprendre: ['Habitudes de jeu', 'habits'], conclure: ['Habitudes de jeu', 'habits'] }[weak];
       return `${vx.top(1, 'Bilan')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${S.log.filter((x) => x.ok).length} bonnes lectures sur ${S.log.length}</h1><ul class="vbars good">${L.STEPS.filter((k) => by[k]).map((k) => `<li><span>${L.STEP_FR[k]}</span><i style="--w:${Math.max(2, (by[k].ok / by[k].n) * 100)}%"></i><b>${by[k].ok}/${by[k].n}</b></li>`).join('')}</ul>${weak && by[weak].ok < by[weak].n ? `<p>Ton point à travailler : <b>${L.STEP_FR[weak]}</b>.${tip ? ` <button class="btn small" data-act="lflash" data-p="${tip[1]}">${tip[0]}</button>` : ''}</p>` : ''}${S.notes.length ? `<h2>Ce que tu retiens</h2><ul class="lrev">${S.notes.map((n) => `<li><b>${esc(L.TY[n.ty])} : ${esc(n.w.toLowerCase())}</b><span>${esc(n.n)}</span></li>`).join('')}</ul>` : ''}</section>${vx.foot(`<div class="row vtwo"><button class="btn xl" data-act="vclose">Terminer</button>${vx.big('lcoupgo', 'Six autres mains')}</div>`)}`; }
     const T = S.T;
+    if (S.phase === 'show' && S.src) return S.src.showHTML(S);
     if (S.phase === 'show') { const e = S.end; return `${vx.top(S.hand / HANDS, `Main ${S.hand} sur ${HANDS}`)}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${e.folded ? 'Il s\'est couché avec' : 'Il avait'} : ${e.m ? nm(e.m).toLowerCase() : 'cette main'}</h1><div class="lshow"><div><span class="note">${esc(L.TY[e.type])}</span>${cards(e.cards)}</div><div><span class="note">Tableau</span>${cards(e.board, true)}</div></div><p>${esc(e.words)}.</p><p class="vrule">${S.R.share ? (e.g === S.R.share.indexOf(Math.max(...S.R.share.slice(0, 3))) ? 'C\'est bien le cas le plus fréquent.' : 'Cette fois, c\'est un cas plus rare. Une lecture juste perd parfois : ne change pas ta conclusion pour une seule main.') : ''}</p><p class="note">Résultat de la main : ${e.net >= 0 ? '+' : '−'}${fr(Math.abs(e.net), 1)} bb. Dans une vraie partie, tu ne verrais ses cartes qu'à l'abattage.</p></section>${vx.foot(vx.big('lnext', S.hand >= HANDS ? 'Voir le bilan' : 'Main suivante'))}`; }
     const x = S.L[S.k], over = S.a !== null, ok = over && x.ok.includes(S.a);
     const extra = over && x.k === 'comprendre' ? bars3(x.share, x.best) : over && x.k === 'comparer' && x.need ? `<div class="lprice" role="img" aria-label="Tes chances ${pc(x.eq)}, prix ${pc(x.need)}"><i style="width:${x.eq * 100}%"></i><em style="left:${x.need * 100}%"></em></div><p class="note">Barre : tes chances. Trait : le prix à payer.</p>` : '';
-    return `${vx.top((S.hand - 1 + S.k / S.L.length) / HANDS, `Main ${S.hand} sur ${HANDS}`)}<section class="runbody">${stepper(S)}<div class="vq">${vx.tableHTML(T)}<div class="vside"><h1 class="runq" tabindex="-1">${esc(x.q)}</h1><div class="lhand">${cards(T.hero)}<p class="note">${esc(L.TY[S.R.type])} ${esc(L.words(S.R.line).toLowerCase())}.</p></div>${vx.sr(T)}</div></div></section>${over ? vx.foot(`${opt(x.opts, S.a, x.best, x.ok)}<div class="vfb"><p><b>${ok ? 'Juste.' : 'Non.'}</b> ${esc(x.why)}</p>${extra}${vx.big('lnext', S.k + 1 < S.L.length ? `Suite : ${L.STEP_FR[S.L[S.k + 1].k].toLowerCase()}` : 'Continuer la main')}</div>`, ok ? 'good' : 'bad') : vx.foot(opt(x.opts, null, x.best, []))}`;
+    return `${vx.top((S.hand - 1 + S.k / S.L.length) / HN, `Main ${S.hand} sur ${HN}`)}<section class="runbody">${stepper(S)}<div class="vq">${vx.tableHTML(T)}<div class="vside"><h1 class="runq" tabindex="-1">${esc(x.q)}</h1><div class="lhand">${cards(T.hero)}<p class="note">${S.say || `${esc(L.TY[S.R.type])} ${esc(L.words(S.R.line).toLowerCase())}.`}</p></div>${vx.sr(T)}</div></div></section>${over ? vx.foot(`${opt(x.opts, S.a, x.best, x.ok)}<div class="vfb"><p><b>${ok ? 'Juste.' : 'Non.'}</b> ${esc(x.why)}</p>${over && x.k === 'agir' && S.src ? S.src.then(S) : ''}${extra}${vx.big('lnext', S.k + 1 < S.L.length ? `Suite : ${L.STEP_FR[S.L[S.k + 1].k].toLowerCase()}` : 'Continuer la main')}</div>`, ok ? 'good' : 'bad') : vx.foot(opt(x.opts, null, x.best, []))}`;
   };
   const rate = (s) => s.r.reduce((a, b) => a + b, 0) / Math.max(1, s.r.length);
+
+  vx.coup = { advance, bars3, cards, frise, hist };
 
   // ================= Album =================
   let af = 'cartes', aty = 'station';
@@ -20914,6 +21029,133 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   X.onRealImport = (text) => { base?.(text); try { const a = X.getAnRes?.(); if (!a) return; const P = Object.fromEntries(a.opponents.map((o) => [o.name, KEY[o.profile.key]])), n = L.confirm(st(), L.fromHistory(HH.split(text).map(HH.parseHand), (p) => P[p])); if (n) vx.save(); } catch (e) { /* historique sans abattage exploitable */ } };
 
   ONKEY.unshift((e, tab) => { const S = vx.ses; if (tab !== 'voie' || !S || !['flash', 'coup'].includes(S.mode) || S.phase !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return; if (/^[1-9]$/.test(e.key)) { ACT.lans({ dataset: { i: +e.key - 1 } }); return true; } });
+})();
+</script>
+<script data-s52>// Tes vraies parties : import en un geste, débrief de session, tes mains rejouées étape par étape, tes adversaires imités.
+// Logique dans parties.js. Uniquement après la partie : rien ici ne lit une table en cours.
+(function () {
+  const X = window.__S52, P = window.Parties, L = window.Lire, V = window.Voie, HH = window.HH, vx = X.vx;
+  const { esc, fr, ACT, render, ONKEY, state, today } = X, { plur } = vx, sg = (x, d = 1) => (x >= 0 ? '+' : '−') + fr(Math.abs(x), d);
+  const ls = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('sigma52.' + k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('sigma52.' + k, JSON.stringify(v)); } catch (e) { /* stockage plein ou indisponible : on garde en mémoire */ } } };
+  let M = ls.get('mains', null) || { list: [], deb: null }, seen = ls.get('vues', null) || [], last = null, busy = false, msg = '';
+  const save = () => ls.set('mains', M), typeFn = (name) => P.typeOf(state.notes.opponents[name]).t;
+  const todo = () => M.list.filter((x) => x.w && (!x.due || x.due <= today())), TYF = { station: 'Fish', maniaque: 'Maniaque', nit: 'Serré', reg: 'Régulier' };
+  const day = (n) => { const d = new Date(today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+  // ================= Import =================
+  // Appelé par l'analyse : une main déjà importée n'est pas recomptée dans les statistiques des adversaires.
+  X.freshOnly = (text) => { const F = P.fresh(text, seen); seen = F.seen; last = { text, n: F.hands.length, dup: F.dup }; ls.set('vues', seen); return F; };
+  const LEAK = {
+    'call>fold': ['Tu paies trop', 'Tu as payé là où la méthode se couche', 'payer'], 'fold>call': ['Tu te couches trop', 'Tu as abandonné des mains qui avaient le prix', 'payer'], 'check>raise': ['Tu ne mises pas assez tes bonnes mains', 'Tu as dit parole avec une main à miser', 'valeur'], 'call>raise': ['Tu paies au lieu de relancer', 'Ta main était assez forte pour relancer', 'valeur'],
+    'raise>check': ['Tu mises quand il faut attendre', 'Tu as misé une main qui préfère le calme', 'bluff'], 'raise>fold': ['Tu relances des mains à coucher', 'Tu as relancé là où la méthode abandonne', 'payer'], 'raise>call': ['Tu relances au lieu de payer', 'Payer suffisait', 'payer'], 'raise>raise': ['Tes tailles de mise sont à revoir', 'La bonne action, mais pas la bonne taille', 'valeur'],
+    'pre:call>fold': ['Tu joues trop de mains', 'Tu as payé avant le flop avec une main à coucher', 'face'], 'pre:raise>fold': ['Tu joues trop de mains', 'Tu as relancé avant le flop avec une main à coucher', 'entrer'], 'pre:fold>raise': ['Tu couches des mains à jouer', 'Tu as couché avant le flop une main à relancer', 'entrer'], 'pre:fold>call': ['Tu couches des mains à jouer', 'Tu as couché avant le flop une main à payer', 'face'], 'pre:call>raise': ['Tu paies au lieu de relancer', 'Avant le flop, tu as payé une main à relancer', 'iso'], 'pre:raise>call': ['Tu sur-relances trop', 'Avant le flop, payer suffisait', 'face'], 'pre:check>raise': ['Tu laisses entrer trop facilement', 'En grosse blinde, tu as dit parole avec une main à relancer', 'iso'],
+  };
+  const MAXH = 1500;
+  function build(text) {
+    const a = X.getAnRes?.(); if (!a || !a.hands) return; const hands = HH.split(text).slice(-MAXH).map(HH.parseHand).filter((h) => h.seats.length >= 2 && h.bb > 0 && !h.tournament), S = P.scan(hands, typeFn), old = new Map(M.list.map((x) => [x.id, x]));
+    const L0 = S.list.slice(0, 60).map((x) => ({ ...x, ...(old.has(x.id) ? { due: old.get(x.id).due, iv: old.get(x.id).iv } : {}) })), ids = new Set(L0.map((x) => x.id)); M.list = L0.concat(M.list.filter((x) => !ids.has(x.id))).slice(0, 90);
+    const g = {}; for (const k in S.kinds) { const l = LEAK[k]; if (!l) continue; const z = (g[l[0]] = g[l[0]] || { t: l[0], d: l[1], id: l[2], n: 0, bb: 0 }); z.n += S.kinds[k].n; z.bb += S.kinds[k].bb; }
+    const opp = a.opponents.slice(0, 40).map((o) => { const T = P.typeOf(state.notes.opponents[o.name] || o); return { n: o.name, h: o.hands, t: T.t, p: +T.p.toFixed(2), net: +o.net.toFixed(1) }; });
+    M.deb = { at: today(), from: a.from, to: a.to, hands: a.hands, net: +a.me.netBB.toFixed(1), luck: +a.me.allins.reduce((s, x) => s + x.luck / x.bb, 0).toFixed(1), allins: a.me.allins.length, read: S.read, all: hands.length, tour: a.hands - hands.length, dec: S.dec, off: S.off, leaks: Object.values(g).sort((x, y) => y.n - x.n).slice(0, 3), top: S.list.filter((x) => x.w).slice(0, 3).map((x) => x.id), opp, dup: last?.text === text ? last.dup : 0 };
+    save();
+  }
+  const base = X.onRealImport;
+  X.onRealImport = (text) => { busy = true; if (X.getTab() === 'jour') render(); setTimeout(() => { try { build(text); } catch (e) { msg = 'Ces mains ont été analysées, mais le débrief n\'a pas pu être construit.'; } busy = false; base?.(text); const t = X.getTab(); if (X.partiesOpen) { X.partiesOpen = false; ACT.pdeb(); } else if (t === 'jour' || t === 'analyse') render(); X.onDebrief?.(M.deb); }, 30); };
+  // Import depuis l'accueil (ou l'application Mac) : analyse, puis débrief à l'écran.
+  X.importHands = (text, quiet) => { msg = ''; X.partiesOpen = !quiet; X.lastAnText = null; X.runAnalysis(text, 'real'); if (!X.lastAnText) { X.partiesOpen = false; msg = X.getAnErr?.() || 'Aucune main reconnue dans ce fichier. Formats lus : Winamax, PokerStars, GGPoker.'; render(); return false; } busy = true; render(); return true; };
+  document.addEventListener('change', async (e) => {
+    const t = e.target; if (!t.matches?.('[data-pimp]') || !t.files?.length) return; const out = []; let bad = 0;
+    for (const f of t.files) { try { if (/\.zip$/i.test(f.name)) for (const x of await HH.unzip(await f.arrayBuffer())) out.push(x.text); else out.push(await f.text()); } catch (er) { bad++; } }
+    if (out.length) X.importHands(out.join('\n\n\n')); else if (bad) { msg = 'Ce fichier ne s\'ouvre pas.'; render(); }
+  });
+
+  // ================= Accueil =================
+  const readBase = vx.read;
+  vx.read = (s) => {
+    const D = M.deb, n = todo().length, C = Object.values(state.notes.opponents || {}).filter((o) => o.hands >= 30).length, imp = (cls, l) => `<label class="${cls}">${l}<input type="file" accept=".txt,.zip,text/plain,application/zip" multiple data-pimp hidden></label>`;
+    const body = busy ? '<p class="note" role="status">Lecture de tes mains…</p>' : !D ? `<div class="pimp"><p>${X.mac ? 'Après une session, cette application lit toute seule tes nouvelles mains à l\'ouverture' : 'Après une session, dépose ici l\'historique de ta room'} : débrief, mains à rejouer, adversaires imités.</p>${imp('btn', 'Importer mes mains')}</div>`
+      : `<div class="vtiles l4 p3"><button data-act="pdeb"><b>Débrief</b><span>${D.to ? D.to.split('-').reverse().join('/') : 'Dernier import'}, ${plur(D.hands, 'main')}</span><em>${sg(D.net)} bb</em></button><button data-act="prev"><b>Rejouer mes mains</b><span>Tes propres coups, étape par étape</span><em>${n ? `${n} à revoir` : 'À jour'}</em></button><button data-act="pclones"${C ? '' : ' disabled'}><b>Mes adversaires</b><span>Vingt mains contre des robots réglés sur leurs statistiques</span><em>${C ? plur(C, 'joueur imité', 'joueurs imités') : 'Dès 30 mains vues d\'un joueur'}</em></button>${imp('tile', `<b>Importer</b><span>${X.mac?.auto ? 'Automatique à l\'ouverture, ou un fichier à la main' : 'L\'historique de ta dernière session'}</span>`)}</div>`;
+    return `<section class="vmore"><h2>Tes vraies parties</h2>${body}${msg ? `<p class="note" role="alert">${esc(msg)}</p>` : ''}</section>${readBase(s)}`;
+  };
+
+  // ================= Débrief =================
+  const byId = (id) => M.list.find((x) => x.id === id), cardsOf = (x) => `<div class="cards mini">${x.cards.map((c) => X.cardHTML(c, true)).join('')}</div>`, SF = { pre: 'avant le flop', flop: 'au flop', turn: 'au turn', river: 'à la river' };
+  ACT.pdeb = () => { if (M.deb) vx.open({ mode: 'debrief', phase: 'read' }); };
+  ACT.pleak = (t) => ACT.vskill({ dataset: { id: t.dataset.id } });
+  vx.VIEW.debrief = () => {
+    const D = M.deb, T = D.top.map(byId).filter(Boolean), n = todo().length, l0 = D.leaks[0], few = D.hands < 300, adj = D.net - D.luck, fish = D.opp.filter((o) => o.t === 'station' && o.h >= 8).slice(0, 4), big = T.reduce((a, x) => a + (x.w.perte || 0), 0);
+    return `${vx.top(1, 'Débrief')}<section class="runbody lesson pdeb"><h1 class="runq" tabindex="-1">${l0 ? esc(l0.t) : 'Rien de flagrant dans cette session'}</h1><p class="vrule">${l0 ? `${esc(l0.d)}, ${plur(l0.n, 'fois', 'fois')} sur ${plur(D.dec, 'décision')}.` : `${plur(D.dec, 'décision')} relues, aucune ne s'écarte nettement de la méthode.`}</p>
+      <dl class="vdl"><div><dt>Résultat</dt><dd>${sg(D.net)} bb en ${plur(D.hands, 'main')}</dd></div>${D.allins ? `<div><dt>Sans la chance des tapis</dt><dd>${sg(adj)} bb</dd></div>` : ''}<div><dt>Décisions conformes</dt><dd>${D.dec ? Math.round(((D.dec - D.off) / D.dec) * 100) : 0} %</dd></div></dl>
+      ${few ? '<p class="note">Moins de 300 mains : le résultat est surtout du hasard. Regarde tes décisions, pas le total.</p>' : ''}
+      ${T.length ? `<h2>Les coups à rejouer en premier</h2><ul class="verr">${T.map((x) => `<li>${cardsOf(x)}<p><s>${esc(x.w.did)} ${SF[x.w.street]}</s> <b>${esc(x.w.best)}</b>${x.w.perte ? ` <span class="pill bad">environ ${fr(x.w.perte, 1)} bb</span>` : ''}</p><p class="note">${esc(x.w.why)}</p></li>`).join('')}</ul>${big ? '<p class="note">Estimations : tes chances contre les mains qu\'un joueur de ce type tient d\'habitude après ces actions, comparées au prix payé.</p>' : ''}` : ''}
+      ${D.leaks.length > 1 ? `<h2>Ensuite</h2><ul class="lrev">${D.leaks.slice(1).map((l) => `<li><b>${esc(l.t)}</b><span>${esc(l.d)}, ${l.n} fois.</span></li>`).join('')}</ul>` : ''}
+      ${fish.length ? `<h2>Les joueurs à retrouver</h2><p>${fish.map((o) => `<b>${esc(o.n)}</b> (${plur(o.h, 'main')})`).join(', ')} : ils entrent souvent et relancent peu. Assieds-toi à leur gauche la prochaine fois.</p>` : ''}
+      <p class="note">${D.read < D.all ? `${D.all - D.read} main${D.all - D.read > 1 ? 's' : ''} non relue${D.all - D.read > 1 ? 's' : ''} (bouton absent, straddle ou historique incomplet). ` : ''}${D.tour ? `${plur(D.tour, 'main')} de tournoi : voir Analyse, Revue EV, pour le tapis ou couché. ` : ''}${D.dup ? `${plur(D.dup, 'main')} déjà importée${D.dup > 1 ? 's' : ''}, non recomptée${D.dup > 1 ? 's' : ''}. ` : ''}La méthode vise les petites limites. La revue au solveur, plus fine, tourne à part dans Analyse.</p></section>
+      ${vx.foot(`<div class="row vtwo">${l0 && V.byId[l0.id] ? `<button class="btn xl" data-act="pleak" data-id="${l0.id}">Corriger cette fuite</button>` : '<button class="btn xl" data-act="vclose">Fermer</button>'}${n ? vx.big('prev', `Rejouer ${n > 6 ? 'six mains' : n > 1 ? n + ' mains' : 'cette main'}`) : vx.big('vclose', 'Terminé')}</div>`)}`;
+  };
+
+  // ================= Rejouer mes mains =================
+  // Même écran que « Dans le coup » : tu décides à nouveau, sans rappel de ton ancien choix, puis la main suit son vrai cours.
+  const NH = 6, IV = [3, 10, 30];
+  ACT.prev = () => {
+    const A = todo(), L0 = (A.length ? A : M.list.slice().sort((a, b) => (a.due || '').localeCompare(b.due || ''))).slice(0, NH); if (!L0.length) return ACT.vclose();
+    vx.ses = { mode: 'coup', phase: 'play', src: SRC, queue: L0, N: L0.length, hand: 0, log: [], notes: [], a: null, cmp: [], t: null }; vx.coup.advance(); vx.open(vx.ses);
+  };
+  const SRC = {
+    next(S) {
+      for (let g = 0; g < 60; g++) {
+        if (!S.G) { const x = S.queue[S.hand]; if (!x) { S.phase = 'end'; S.queue.forEach((y) => { const c = S.cmp.filter((z) => z.id === y.id); if (!c.length) return; const ok = c.every((z) => z.ok); y.iv = ok ? Math.min(2, (y.iv ?? -1) + 1) : -1; y.due = day(ok ? IV[y.iv] : 1); }); save(); vx.save(); return; } S.hand++; S.x = x; S.G = P.load(HH.parseHand(x.raw), typeFn); S.spots = 0; if (!S.G) continue; S.t = S.G.t; }
+        const s = P.toHero(S.G);
+        if (s !== true) { const had = S.spots; S.fin = S.G; S.G = null; if (had) { S.phase = 'show'; return; } continue; }
+        const q = P.question(S.G); if (!P.worth(S.G, q)) { if (!P.apply(S.G)) S.G.acts.length = S.G.k; continue; }
+        S.spots++; S.q = q; S.rule = q.rule; S.raw = q.opts; S.R = q.R || { type: 'reg', line: '', words: '' }; S.T = V.snapshot(S.t); S.T.hero.sort((a, b) => b - a); S.T.seats.forEach((z, i) => { if (i) z.tag = S.t.players[i].name.slice(0, 9); });
+        const act = { opts: q.opts.map((o) => o.l.replace(' · ', ', ')), ok: q.ok, best: q.best, why: q.why }; S.say = q.R ? `${esc(S.t.players[q.R.i].name)}, ${TYF[q.R.type].toLowerCase()} probable : ${esc(q.R.words.toLowerCase())}.` : `${S.T.story.length ? S.T.story.map(([a, b]) => `${a} : ${esc(b)}`).slice(-2).join('<br>') : 'Personne n\'est entré.'}`;
+        S.L = q.R ? L.asked(vx.st(), L.steps(q.R, act)) : [{ k: 'agir', q: 'Que fais-tu ?', ...act }]; S.k = 0; S.done = []; return;
+      }
+    },
+    then(S) { const q = S.q, same = q.real === S.act; return `<p class="pthen">Ce jour-là, ${esc(q.did)}.${same ? '' : q.same ? ' C\'était juste aussi.' : q.ok.includes(S.act) ? ' Cette fois, tu as mieux choisi.' : ''}</p>`; },
+    played(S) { S.cmp.push({ id: S.x.id, ok: S.q.ok.includes(S.act), was: S.q.same }); if (!P.apply(S.G)) S.G.acts.length = S.G.k; },
+    showHTML(S) {
+      const G = S.fin, x = S.x, K = Object.entries(G.known), t = G.t;
+      return `${vx.top(S.hand / S.N, `Main ${S.hand} sur ${S.N}`)}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${x.net >= 0 ? 'Tu avais gagné' : 'Tu avais perdu'} ${fr(Math.abs(x.net), 1)} bb</h1><div class="lshow"><div><span class="note">Toi</span>${vx.coup.cards(x.cards)}</div>${K.map(([i, c]) => `<div><span class="note">${esc(t.players[i].name)}</span>${vx.coup.cards(c)}</div>`).join('')}${x.board.length ? `<div><span class="note">Tableau</span>${vx.coup.cards(x.board, true)}</div>` : ''}</div>${K.length ? '' : '<p>Personne n\'a montré ses cartes.</p>'}<p class="note">${x.date ? `Main du ${x.date.split('-').reverse().join('/')}. ` : ''}Juge ta décision, pas ce résultat : une bonne décision perd souvent.</p></section>${vx.foot(vx.big('lnext', S.hand >= S.N ? 'Voir le bilan' : 'Main suivante'))}`;
+    },
+    endHTML(S) {
+      const n = S.cmp.length, ok = S.cmp.filter((z) => z.ok).length, was = S.cmp.filter((z) => z.was).length, back = S.queue.filter((y) => y.iv < 0).length, more = todo().length;
+      return `${vx.top(1, 'Bilan')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${ok} décisions justes sur ${n}</h1><p class="vrule">À la table, tu en avais ${was} sur ${n}.</p><ul class="vbars good"><li><span>À la table</span><i style="--w:${Math.max(2, (was / Math.max(1, n)) * 100)}%"></i><b>${was}/${n}</b></li><li><span>Aujourd'hui</span><i style="--w:${Math.max(2, (ok / Math.max(1, n)) * 100)}%"></i><b>${ok}/${n}</b></li></ul><p class="note">${back ? `${plur(back, 'main revient', 'mains reviennent')} demain. ` : ''}Les autres reviendront dans 3, 10, puis 30 jours. Rejouer au calme est plus facile qu'à la table : l'écart montre ce que tu sais déjà mais n'appliques pas encore.</p>${S.notes.length ? `<h2>Ce que tu retiens</h2><ul class="lrev">${S.notes.map((z) => `<li><b>${esc(L.TY[z.ty])} : ${esc(z.w.toLowerCase())}</b><span>${esc(z.n)}</span></li>`).join('')}</ul>` : ''}</section>${vx.foot(`<div class="row vtwo"><button class="btn xl" data-act="vclose">Terminer</button>${more ? vx.big('prev', `Encore ${Math.min(NH, more)}`) : vx.big('pclones', 'Affronter mes adversaires')}</div>`)}`;
+    },
+  };
+
+  // ================= Mes adversaires =================
+  ACT.pclones = () => vx.open({ mode: 'clones', phase: 'intro', U: P.lineup(state.notes.opponents) });
+  ACT.pclonesgo = () => { const U = vx.ses.U; vx.ses = { mode: 'sess', phase: 'q', a: null, S: V.session({ hands: 20, lineup: U.keys, names: U.keys.map((k, i) => U.C[i]?.name || null) }) }; vx.nextQ(); vx.show(); };
+  vx.VIEW.clones = (S) => {
+    const C = S.U.C, pc = (x) => Math.round(x * 100) + ' %';
+    if (!C.length) return `${vx.top(0, 'Mes adversaires')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">Pas encore assez de mains</h1><p>Il faut avoir vu un joueur 30 mains pour l'imiter. Importe tes sessions : les comptes s'additionnent.</p></section>${vx.foot(vx.big('vclose', 'Fermer'))}`;
+    return `${vx.top(0, 'Mes adversaires')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">Vingt mains contre eux</h1><p class="vrule">Des robots réglés sur ce que ces joueurs ont fait contre toi.</p><div class="tw" tabindex="0" role="region" aria-label="Joueurs à la table"><table class="t"><thead><tr><th scope="col">Joueur</th><th scope="col">Profil</th><th scope="col" class="n">Joue</th><th scope="col" class="n">Relance</th><th scope="col" class="n">Mains vues</th></tr></thead><tbody>${C.map((c) => `<tr><th scope="row">${esc(c.name)}</th><td>${TYF[c.type]}</td><td class="n">${pc(c.v)}</td><td class="n">${pc(c.pf)}</td><td class="n">${c.n}</td></tr>`).join('')}</tbody></table></div><p class="note">${C.length < 5 ? `${plur(5 - C.length, 'place complétée', 'places complétées')} par des joueurs types. ` : ''}Imitation approchée : les mains jouées, les relances et l'agressivité viennent de leurs chiffres, le reste vient de leur profil. Plus tu as de mains sur un joueur, plus il lui ressemble.</p></section>${vx.foot(vx.big('pclonesgo', 'Distribuer'))}`;
+  };
+  X.parties = { get M() { return M; }, todo, get msg() { return msg; }, reload() { M = ls.get('mains', null) || M; } };
+})();
+</script>
+<script data-s52>// Pont avec l'application Mac (mac/SIGMA52.swift). Hors de cette application, ce fichier ne fait rien.
+(function () {
+  const X = window.__S52, H = window.webkit?.messageHandlers?.sigma; if (!H || !X) return;
+  const post = (t, d) => { try { H.postMessage({ t, ...d }); } catch (e) { /* fenêtre en cours de fermeture */ } };
+  X.mac = { auto: true };
+  const dump = () => { const all = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('sigma52.')) all[k] = localStorage.getItem(k); } return JSON.stringify({ app: 'SIGMA 52', version: 10, date: new Date().toISOString(), data: all }); };
+  // Chaque changement est recopié dans un fichier du Mac : la progression survit à un nettoyage du stockage web.
+  let tb = 0; const later = () => { clearTimeout(tb); tb = setTimeout(() => post('backup', { json: dump() }), 2500); }, save0 = X.Store.save; X.Store.save = function (k) { save0.call(this, k); later(); };
+  window.print = () => post('print');
+  const look = () => { const c = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g); if (c) post('theme', { r: +c[0], g: +c[1], b: +c[2] }); };
+  new MutationObserver(look).observe(document.documentElement, { attributes: true }); new MutationObserver(look).observe(document.body, { attributes: true }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', look);
+  window.S52Mac = {
+    dump,
+    // Nouvelles mains trouvées dans le dossier de la room. Pendant un exercice, le débrief attend sur l'accueil.
+    importText(text) { const during = X.getTab() === 'voie' && X.vx.ses; return X.importHands(text, !!during); },
+    act(a, d) { if (a === 'suite') { const n = X.voieNext(); return ACT(n.act); } return ACT(a, d); },
+    restore(json) { const j = JSON.parse(json); if (j.app !== 'SIGMA 52' || !j.data) throw new Error('Ce fichier n\'est pas une sauvegarde SIGMA 52.'); for (const [k, v] of Object.entries(j.data)) if (k.startsWith('sigma52.') && typeof v === 'string') localStorage.setItem(k, v); setTimeout(() => location.reload(), 50); return true; },
+  };
+  const ACT = (a, d) => { if (typeof X.ACT[a] !== 'function') return false; X.ACT[a]({ dataset: d || {}, textContent: '' }); return true; };
+  addEventListener('load', () => setTimeout(() => { look(); post('ready'); }, 100));
 })();
 </script>
 <script data-s52>// Confort d'utilisation : recherche globale (Ctrl+K ou /), thème clair/sombre/auto, aide des raccourcis (?).
@@ -20938,6 +21180,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   ACT.theme = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; try { localStorage.setItem('sigma52.theme', theme); } catch (e) { /* ignoré */ } applyTheme(); X.AFTER[X.getTab()]?.(); };
   applyTheme();
   // Taille du texte : trois crans, gardés sur l'appareil.
+  const MAC = /Mac/.test(navigator.platform || ''); if (MAC) document.querySelectorAll('.hbtn.search kbd').forEach((k) => (k.textContent = '⌘ K'));
   const ZOOMS = [1, 1.15, 1.3]; let zoom = 1; try { zoom = +localStorage.getItem('sigma52.zoom') || 1; } catch (e) { /* stockage indisponible */ }
   function applyZoom() { document.documentElement.style.setProperty('--zoom', zoom); const b = $('#zoomBtn'); if (b) { const l = `Taille du texte : ${Math.round(zoom * 100)} % (changer)`; b.setAttribute('aria-label', l); b.title = l; } }
   ACT.zoom = () => { zoom = ZOOMS[(ZOOMS.indexOf(zoom) + 1) % 3]; try { localStorage.setItem('sigma52.zoom', zoom); } catch (e) { /* ignoré */ } applyZoom(); };
@@ -21002,7 +21245,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   // ---------------- Aide des raccourcis ----------------
   function help() {
     pal = null; const box = $('#cmdk'); box.hidden = false;
-    const rows = [['Ctrl K ou /', 'Recherche globale'], ['?', 'Cette aide'], ['Échap', 'Fermer'], ['Spots : 1 à 4', 'Répondre'], ['Spots : Entrée', 'Spot suivant'], ['Simulateur : F / C', 'Se coucher / parole ou suivre'], ['Simulateur : Entrée', 'Main suivante'], ['Replayer : ← →', 'Étape précédente / suivante'], ['Entraîneur : 1 à 5, Entrée', 'Répondre, spot suivant'], ['Test de niveau : 1 à 4, Entrée', 'Répondre, question suivante'], ['Table live : a s, k h…', 'Saisir une carte (valeur puis couleur)'], ['Table live : Retour, Entrée', 'Effacer la dernière carte, nouvelle main'], ['Entraînement éclair : 1 à 3, Entrée', 'Répondre, spot suivant']];
+    const rows = [[`${MAC ? '⌘' : 'Ctrl'} K ou /`, 'Recherche globale'], ['?', 'Cette aide'], ['Échap', 'Fermer'], ['Spots : 1 à 4', 'Répondre'], ['Spots : Entrée', 'Spot suivant'], ['Simulateur : F / C', 'Se coucher / parole ou suivre'], ['Simulateur : Entrée', 'Main suivante'], ['Replayer : ← →', 'Étape précédente / suivante'], ['Entraîneur : 1 à 5, Entrée', 'Répondre, spot suivant'], ['Test de niveau : 1 à 4, Entrée', 'Répondre, question suivante'], ['Table live : a s, k h…', 'Saisir une carte (valeur puis couleur)'], ['Table live : Retour, Entrée', 'Effacer la dernière carte, nouvelle main'], ['Entraînement éclair : 1 à 3, Entrée', 'Répondre, spot suivant']];
     box.innerHTML = `<div class="box" role="dialog" aria-label="Raccourcis clavier"><div style="padding:16px 18px"><h2>Raccourcis clavier</h2></div><ul>${rows.map(([k, d]) => `<li><div style="display:grid;grid-template-columns:180px 1fr;gap:10px;padding:8px 12px"><span class="mono">${k}</span><span>${d}</span></div></li>`).join('')}</ul><div class="foot"><button class="btn small" data-act="closehelp">Fermer</button></div></div>`;
   }
   ACT.closehelp = () => { $('#cmdk').hidden = true; $('#cmdk').innerHTML = ''; };

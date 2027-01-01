@@ -236,8 +236,8 @@
   // Mains entières contre des adversaires sans étiquette : tu vois ce qu'ils font, pas ce qu'ils sont. Correction indulgente : la réponse
   // de la méthode avec ou sans connaissance du type est acceptée.
   function session(o = {}) {
-    const r = o.random || Math.random, live = !!o.live, L = live ? Array.from({ length: 7 }, () => pick(['station', 'station', 'action', 'nit', 'prolive', 'station'], r)) : FR.lineup(r);
-    const t = new TS.Table({ lineup: L, random: r, sb: 0.5, bb: 1, stack: 100 }); return { t, L, live, h: 0, N: o.hands || 20, net: 0, curve: [0], cnt: L.map(() => ({ h: 0, play: 0, limp: 0, raise: 0 })), log: [], done: false };
+    const r = o.random || Math.random, live = !!o.live, L = o.lineup ? o.lineup.slice() : live ? Array.from({ length: 7 }, () => pick(['station', 'station', 'action', 'nit', 'prolive', 'station'], r)) : FR.lineup(r);
+    const t = new TS.Table({ lineup: L, random: r, sb: 0.5, bb: 1, stack: 100 }); if (o.names) o.names.forEach((n, i) => { if (n) t.players[i + 1].name = n; }); return { t, L, names: o.names || null, live, h: 0, N: o.hands || 20, net: 0, curve: [0], cnt: L.map(() => ({ h: 0, play: 0, limp: 0, raise: 0 })), log: [], done: false };
   }
   // Avance jusqu'à ta prochaine décision ; renvoie une question, ou null en fin de session.
   const SKILL_OF = { open: 'entrer', valeur: 'valeur', payer: 'payer', bluff: 'bluff', iso: 'iso', face: 'face', face3: 'face', tirage: 'tirage' };
@@ -252,7 +252,7 @@
       if (t.street === 'pre' && d.type === 'fold' && n.type === 'fold' && TS.handPct(t.players[0].cards) > 0.6) { t.act('fold'); continue; }
       const x = V.options(t, d, s.live), y = V.options(t, n, s.live), ok = new Set(x.ok); if (n.type !== 'raise' && y.opts.length === x.opts.length) y.ok.forEach((k) => ok.add(k));
       if (ok.size >= x.opts.length) { s.raw = x.opts; act(s, x.best); continue; } // toutes les réponses se défendent : rien à apprendre
-      const snapT = V.snapshot(t); snapT.story = snapT.story.map(([a, b]) => [a, b.replace(/(?:Fish|Maniaque|Serré|Régulier) \((\w+)\)/g, '$1')]); snapT.seats.forEach((z, i) => { if (i) { const c = s.cnt[i - 1]; z.tag = c.h ? `joue ${c.play}/${c.h}` : 'nouveau'; } });
+      const snapT = V.snapshot(t); snapT.story = snapT.story.map(([a, b]) => [a, b.replace(/(?:Fish|Maniaque|Serré|Régulier) \((\w+)\)/g, '$1')]); snapT.seats.forEach((z, i) => { if (i) { const c = s.cnt[i - 1]; z.tag = s.names?.[i - 1] ? s.names[i - 1].slice(0, 9) : c.h ? `joue ${c.play}/${c.h}` : 'nouveau'; } });
       s.raw = x.opts; return { kind: 'table', skill: SKILL_OF[d.rule] || 'valeur', rule: d.rule, live: s.live, table: snapT, opts: x.opts.map((z) => ({ l: z.l, type: z.type, note: z.note || null })), ok: [...ok], best: x.best, why: d.why, cost: +(L.toCall / t.bb).toFixed(1), lv: t.street === 'pre' ? null : PB.level(t.players[0].cards, t.board).lv, sid: `s:${Date.now().toString(36)}${s.log.length}`, sess: true };
     }
     return null;
