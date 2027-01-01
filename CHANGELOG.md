@@ -2,6 +2,23 @@
 
 Versions du labo, de la plus récente à la plus ancienne. Les limites qui restent sont décrites dans le [README](README.md#limites-connues).
 
+## v32 — 1er janvier 2027
+
+### Ajouté
+
+- **Application Mac** (`mac/`) : vraie application, Apple Silicon et Intel, macOS 12 ou plus récent, sans aucun accès au réseau. Elle lit toute seule les nouvelles mains de la room à l'ouverture, sauvegarde la progression dans un fichier par jour (trente gardés) et la retrouve si le stockage est effacé. Elle refuse de s'ouvrir à côté d'un logiciel de poker et se ferme entièrement si tu en ouvres un. Construite et essayée sur un vrai Mac à chaque changement (`.github/workflows/mac.yml`).
+- **Débrief** : après un import, la fuite principale en une phrase, le résultat avec et sans la chance des tapis, les trois coups à rejouer, les joueurs à retrouver.
+- **Rejouer mes mains** : tes propres coups, reconstruits action par action, redemandés sans rappel de ton ancien choix, puis comparés. Les mains ratées reviennent demain, les autres à 3, 10 et 30 jours.
+- **Mes adversaires** : vingt mains contre des robots réglés sur les statistiques de tes vrais adversaires (30 mains vues au moins).
+
+### Corrigé
+
+- Un historique importé deux fois comptait ses mains deux fois dans les statistiques des adversaires.
+
+### Modifié
+
+- Le chemin de l'accueil montre l'étape en cours et ses voisines ; un bouton affiche le reste.
+
 ## v31 — 31 décembre 2026
 
 ### Ajouté

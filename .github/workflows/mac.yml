@@ -1,0 +1,49 @@
+name: Application Mac
+
+# Construit « SIGMA 52.app » (Apple Silicon et Intel), l'essaie sur un vrai Mac, puis range l'image disque et les captures dans la branche « mac ».
+on:
+  push:
+    branches: [main, application-mac]
+    paths: ['mac/**', SIGMA52-hors-ligne.html, .github/workflows/mac.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: Construire et essayer
+    runs-on: macos-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Construire
+        run: sh mac/construire.sh
+      - name: Essayer
+        run: sh mac/essayer.sh
+      - name: Ranger dans la branche « mac »
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          SHA=$(git rev-parse HEAD)
+          mkdir -p _mac/essai
+          cp mac/_sortie/SIGMA52-Mac.dmg _mac/ || true
+          cp mac/_essai/a/*.png mac/_essai/a/resultat.json mac/_essai/*.txt _mac/essai/ || true
+          printf '# SIGMA 52 pour Mac\n\nImage disque construite et essayée automatiquement à partir de %s. Ouvre SIGMA52-Mac.dmg, glisse SIGMA 52 dans Applications.\n' "$SHA" > _mac/README.md
+          cd _mac
+          git init -q -b mac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Application construite à partir de ${SHA::7}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" mac

@@ -484,7 +484,8 @@
       if (kind === 'real') {
         setTimeout(() => window.__S52.onRealImport?.(text), 0);
         state.notes.lastImport = { hands: r.hands, bb100: me.hands ? me.netBB / me.hands * 100 : 0, ev100: r.ev100, from: r.from, to: r.to, leaks: r.leaks.limps.length + r.leaks.tooLoose.length + r.leaks.tooTight.length, at: today() };
-        for (const o of r.opponents) {
+        const nw = window.__S52.freshOnly ? window.__S52.freshOnly(text) : null, src = !nw || !nw.dup ? r.opponents : nw.hands.length ? HH.analyze(nw.hands.join('\n\n\n')).opponents : [];
+        for (const o of src) {
           const prev = state.notes.opponents[o.name] || { hands: 0, vpip: 0, pfr: 0, aggr: 0, calls: 0, sd: 0, sawFlop: 0 };
           state.notes.opponents[o.name] = { hands: prev.hands + o.hands, vpip: prev.vpip + o.vpip, pfr: prev.pfr + o.pfr, aggr: prev.aggr + o.aggr, calls: prev.calls + o.calls, sd: prev.sd + o.sd, sawFlop: prev.sawFlop + o.sawFlop, at: today() };
         }
