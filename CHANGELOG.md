@@ -2,6 +2,25 @@
 
 Versions du labo, de la plus récente à la plus ancienne. Les limites qui restent sont décrites dans le [README](README.md#limites-connues).
 
+## v34 — 1er janvier 2027
+
+### Ajouté
+
+- **Séance du jour** : un bouton, tout s'enchaîne. Rappels dus, compétence en cours, motifs éclair, puis tes mains à rejouer ou des coups à lire. 5, 10 ou 20 minutes, ajustées à ton rythme. Elle se met en pause, se reprend au même endroit et finit par un bilan.
+- **Décliner ce coup** : après une décision, huit autres mains dans exactement la même situation (places, mises, adversaire), puis la règle à compléter famille par famille. Seules comptent les mains que la méthode aurait jouées de la même façon jusque-là.
+- **Tes appareils** : réunir deux appareils au lieu d'écraser l'un par l'autre. Listes additionnées sans doublon, compteurs jamais additionnés, compétences validées gardées.
+- Déposer un fichier n'importe où dans la fenêtre : historique ou sauvegarde, l'application reconnaît.
+
+### Modifié
+
+- Accueil raccourci : « Le chemin », « Lire une table » et « S'entraîner » partagent un même emplacement, le choix du terrain se replie une fois l'entraînement commencé.
+- Application Mac : « Séance du jour » (⌘↩), « Suite du chemin » (⇧⌘↩), « Réunir avec un autre appareil… ».
+
+### Corrigé
+
+- « Raconter une main » lisait mal plusieurs tournures, dont le deuxième exemple proposé dans l'application : taille dite après les cartes et la place (« J'ouvre AKs UTG à 3bb »), « vs BB fish », « as-valet », blindes dites après la première action, « 2 callers », « squeeze : … », « il paie et montre KJ ».
+- L'historique de la table d'entraînement annonçait toujours des blindes de 0,05/0,10 €, même en grosses blindes.
+
 ## v33 — 1er janvier 2027
 
 ### Ajouté

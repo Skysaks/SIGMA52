@@ -6,7 +6,7 @@
   const E = req('Engine', './engine.js'), TS = req('TableSim', './table.js');
   const RK = '23456789TJQKA', SU = { pique: 's', piques: 's', coeur: 'h', coeurs: 'h', carreau: 'd', carreaux: 'd', trefle: 'c', trefles: 'c', spades: 's', hearts: 'h', diamonds: 'd', clubs: 'c' }, SYM = { '♠': 's', '♥': 'h', '♦': 'd', '♣': 'c' };
   const WORD = { as: 'A', roi: 'K', dame: 'Q', valet: 'J', dix: 'T', neuf: '9', huit: '8', sept: '7', six: '6', cinq: '5', quatre: '4', trois: '3', deux: '2', rois: 'K', dames: 'Q', valets: 'J' }, NUMW = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, quinze: 15, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, cents: 100 };
-  const norm = (s) => s.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, ' ').replace(/(\d),(\d)/g, '$1.$2').replace(/€/g, ' € ');
+  const norm = (s) => s.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, ' ').replace(/(\d),(\d)/g, '$1.$2').replace(/€/g, ' € ').replace(/\b(as|rois?|dames?|valets?|dix|neuf|huit|sept|six|cinq|quatre|trois|deux)-(?=(?:as|roi|dame|valet|dix|neuf|huit|sept|six|cinq|quatre|trois|deux)\b)/g, '$1 ');
 
   // ================= Mots =================
   const B = '(?![a-z0-9])';
@@ -16,6 +16,8 @@
     ['blinds', new RegExp('(?:(?:blindes?|blinds?|cash|en)\\s+)?(\\d+(?:\\.\\d+)?)\\s*[/-]\\s*(\\d+(?:\\.\\d+)?)(?!\\s*(?:de |du )?pot)(?![\\d/%])(?:\\s*(?:€|euros?))?')],
     ['nl', new RegExp('nl\\s?(\\d+)' + B)],
     ['n', new RegExp('(?:table (?:de|a) )?(\\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)[ -]?(?:joueurs|max|handed|personnes)' + B)],
+    ['callers', new RegExp('(\\d|un|une|deux|trois|quatre|cinq) (?:callers?|payeurs?|suiveurs?|calls|clients?)' + B)],
+    ['vs', new RegExp('(?:vs|versus|contre|face (?:a|au))(?= (?:(?:la|le|un|une|l|du|de) )?(?:utg|lj|hj|hijack|lojack|co|cut|btn|bouton|button|bu|sb|bb|petite|grosse|small|big))')],
     ['hu', new RegExp('(?:heads? ?up|hu|tete a tete)' + B)],
     ['street', new RegExp('(?:au |a la |le |la |sur (?:le |la )?)?(pre ?flop|flop|turn|tournant|river|riviere)' + B)],
     ['frac', new RegExp('(?:(demi|moitie|1/2|un demi|half)|(tiers|1/3|un tiers|third)|(2/3|deux tiers)|(3/4|trois quarts)|(1/4|un quart|quart)|(overbet))(?:[ -]?(?:de |du )?pot)?' + B)],
@@ -66,11 +68,12 @@
       for (const [k, re] of LEX) {
         re.lastIndex = i; const m = re.exec(s); if (!m || !m[0].length) continue;
         // Mêmes signes, sens différent selon la place : une mise attend un montant, un flop attend des cartes.
-        if (k === 'blinds' && (ctx === 'amt' || ctx === 'board' || out.some((t) => t.k === 'call' || t.k === 'raise' || t.k === 'bet') || +m[2] < +m[1])) continue;
+        if (k === 'blinds' && (ctx === 'amt' || ctx === 'board' || (!/^[a-z]/.test(m[0]) && out.some((t) => t.k === 'call' || t.k === 'raise' || t.k === 'bet')) || out.some((t) => t.k === 'street') || +m[2] < +m[1])) continue;
         if (k === 'frac' && ctx !== 'amt' && !/pot/.test(m[0]) && !['pos', 'hero', 'vil'].includes(out[out.length - 1]?.k)) continue; if (k === 'blinds' && ['pos', 'hero', 'vil'].includes(out[out.length - 1]?.k) && out.some((t) => t.k === 'street')) continue;
         if (['cls', 'tri', 'pair'].includes(k) && ctx === 'amt' && (k !== 'cls' || /^[\d ]+$| /.test(m[0]))) continue; if ((k === 'have' || k === 'hero') && ctx === 'board' && /^[aj] (?:[2-9tjqka](?![a-z])|10)/.test(s.slice(i))) continue; if (k === 'tri' && ctx !== 'board') continue; if (k === 'cls' && (ctx === 'board' || (RK.indexOf(r1(m[1])) < RK.indexOf(r1(m[2])) && !/^(?:10|[2-9])\s?(?:10|[2-9])/.test(m[0]) && !m[3] && !m[4]))) continue;
         if (k === 'cls' && / /.test(m[0].trim()) && !/^(?:10|[tjqka2-9]) (?:10|[tjqka2-9])$/.test(m[0].trim())) continue;
-        if (k === 'stack' && ctx === 'amt') continue; if (k === 'rank' && ctx === 'amt' && m[0] !== 'as') continue; if (k === 'pair' && ctx === 'board') continue;
+        if (k === 'cls' && /^a \d/.test(m[0]) && ctx !== 'show') continue; // « à 3 bb », pas « as-trois »
+        if (k === 'stack' && ctx === 'amt') continue; if (k === 'rank' && ((ctx === 'amt' && m[0] !== 'as') || (m[0] === 'a' && ctx !== 'board' && /^a ?\d/.test(s.slice(i))))) continue; if (k === 'pair' && ctx === 'board') continue;
         if (/[♠♥♦♣]/.test(s[i + 1] || '') && !['cards', 'card1'].includes(k)) continue; if (k === 'hero' && m[0] === 'h' && !/^h\s/.test(s.slice(i, i + 2))) continue; if (k === 'have' && m[0] === 'a' && /^a (?:\d|la|l |deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quinze|vingt|trente)/.test(s.slice(i))) { if (ctx !== 'show') continue; }
         if (k === 'check' && m[0] === 'x' && /^x\s?\d/.test(s.slice(i))) continue;
         hit = { k, m, s: m[0] }; break;
@@ -118,6 +121,7 @@
         const t = T[j], m = t.m; if (t.k === 'num') return [{ v: +m[1], u: m[2] && /^b/.test(m[2]) ? 'bb' : m[2] ? '€' : null }, j + 1]; if (t.k === 'word' && NUMW[m[1]]) return [{ v: NUMW[m[1]], u: m[2] && /^b/.test(m[2]) ? 'bb' : null }, j + 1];
         if (t.k === 'pct') return [{ f: +m[1] / 100 }, j + 1]; if (t.k === 'frac') return [{ f: m[1] ? 0.5 : m[2] ? 1 / 3 : m[3] ? 2 / 3 : m[4] ? 0.75 : m[5] ? 0.25 : 1.25 }, j + 1]; if (t.k === 'pot') return [{ f: 1 }, j + 1]; if (t.k === 'x') return [{ x: +(m[1] || m[2] || m[3]) }, j + 1]; if (t.k === 'allin') return [{ all: true }, j + 1];
         if (t.k === 'pos' && !acted && lastPos === null) { /* « j'ouvre au bouton à 3 » : la place d'abord, le montant ensuite */ if (hero && !H.pos) { H.pos = POSN[t.m.slice(1).findIndex(Boolean)]; lastPos = null; } continue; }
+        if (t.k === 'pos' && !hero && /^(?:ty:|vil)/.test(who || '') && T[j + 1]?.k !== 'sep') { const p = POSN[t.m.slice(1).findIndex(Boolean)]; if (who.startsWith('ty:')) H.types[p] = who.slice(3); who = p; continue; }
         if (t.k === 'pos' && hero && !H.pos) { H.pos = POSN[t.m.slice(1).findIndex(Boolean)]; continue; }
         if (['have', 'noun'].includes(t.k)) continue;
         if (hero && !H.cards && isCard(t) && t.k !== 'num' && t.k !== 'word') { const [C, z] = cardsAt(j, 2); if (C.length === 2) { H.cards = C; j = z - 1; continue; } }
@@ -125,7 +129,7 @@
       }
       return [null, i];
     };
-    let carry = null, verb = false; const push = (v, a) => { const w = hero ? 'hero' : who || (v === 'raise' || v === 'call' ? carry : null); ev.push({ k: 'act', v, a, who: w, street }); acted = true; verb = true; carry = null; };
+    let carry = null, verb = false; const push = (v, a) => { if (v === 'raise' && !a && !hero && !who && !carry && !acted) return; const w = hero ? 'hero' : who || (v === 'raise' || v === 'call' ? carry : null); ev.push({ k: 'act', v, a, who: w, street }); acted = true; verb = true; carry = null; };
     for (let i = 0; i < T.length;) {
       const t = T[i], m = t.m; let j = i + 1;
       switch (t.k) {
@@ -135,6 +139,8 @@
         case 'nl': H.bb = +m[1] / 100; H.sb = H.bb / 2; break;
         case 'n': { const v = NUMW[m[1]] || +m[1]; if (['call', 'fold'].includes(T[j]?.k)) { hero = false; who = 'n:' + v; } else if (!acted) H.n = v; break; }
         case 'hu': H.n = 2; break;
+        case 'callers': { const v = NUMW[m[1]] || +m[1]; hero = false; who = 'n:' + v; push('call'); who = null; break; }
+        case 'vs': if (T[j]?.k === 'pos') { const p = POSN[T[j].m.slice(1).findIndex(Boolean)]; H.vil = p; j++; if (T[j]?.k === 'type') { H.types[p] = TYN[T[j].m.slice(1).findIndex(Boolean)]; j++; } } break;
         case 'stack': H.stack = +(m[1] || m[3]); H.su = m[2] || m[4] || ''; break;
         case 'hero': hero = true; who = null; break;
         case 'vil': hero = false; who = 'vil'; break;
@@ -151,7 +157,7 @@
         case 'call': { const [a, k] = amtAt(j); push('call', a); j = k; if (T[k]?.k === 'allin') j++; break; }
         case 'nbet': case 'xr': case 'raise': case 'bet': { const [a, k] = amtAt(j); push('raise', a); j = k; if (a && !a.all && T[k]?.k === 'allin') { ev[ev.length - 1].a = { all: true }; j++; } break; }
         case 'allin': if (!acted && !hero && who === null && T[j]?.k === 'num') { H.stack = +T[j].m[1]; H.su = T[j].m[2] || ''; j++; } else push('raise', { all: true }); break;
-        case 'have': case 'show': { let k = j; while (T[k] && ['have'].includes(T[k].k)) k++; if (isCard(T[k]) && !(T[k].k === 'num' && T[k].m[2])) { const [C, z] = cardsAt(k, 2); if (C.length === 2) { if (!H.cards && (hero || (who === null && !acted))) H.cards = C; else if (!hero && who !== null) ev.push({ k: 'show', who, c: C }); else if (!H.cards) H.cards = C; j = z; } } else if (T[k]?.k === 'num' && hero && !acted) { H.stack = +T[k].m[1]; H.su = T[k].m[2] || ''; j = k + 1; } break; }
+        case 'have': case 'show': { let k = j; while (T[k] && ['have'].includes(T[k].k)) k++; if (isCard(T[k]) && !(T[k].k === 'num' && T[k].m[2])) { const [C, z] = cardsAt(k, 2); if (C.length === 2) { if (!H.cards && (hero || (who === null && !acted))) H.cards = C; else if (!hero && (who !== null || acted)) ev.push({ k: 'show', who: who ?? 'vil', c: C }); else if (!H.cards) H.cards = C; j = z; } } else if (T[k]?.k === 'num' && hero && !acted) { H.stack = +T[k].m[1]; H.su = T[k].m[2] || ''; j = k + 1; } break; }
         default: if (isCard(t) && !(t.k === 'num' || t.k === 'word') ) { const [C, z] = cardsAt(i, 2); if (C.length === 2) { if (!H.cards && !(who && who !== 'vil')) H.cards = C; else if (who) ev.push({ k: 'show', who, c: C }); j = Math.max(z, i + 1); } }
           else if (['x', 'frac', 'pct', 'pot'].includes(t.k) && (hero || who)) { const [a, k] = amtAt(i); push('raise', a); j = k; }
           else if (t.k === 'num' || (t.k === 'word' && m[2])) { const v = t.k === 'num' ? +m[1] : NUMW[m[1]], u = m[2] && /^b/.test(m[2]) ? 'bb' : null; if (isCard(t) && !acted && !H.cards && isCard(T[i + 1]) && street === 'pre' && !u) { const [C, z] = cardsAt(i, 2); if (C.length === 2) { H.cards = C; j = z; break; } } const L = ev[ev.length - 1]; if (!acted && v >= 30 && !who) { if (!H.stack) { H.stack = v; H.su = m[2] || ''; } } else if ((hero || who) && !(L && L.who === (hero ? 'hero' : who) && T[i - 1]?.k !== 'sep' && L.a)) push('raise', { v, u }); }
@@ -224,11 +230,11 @@
       }
       if (t.done) { no.push('La fin du récit dépasse la fin du coup : ignorée.'); break; }
       if (IX[t.street] > IX[st] || B5.length < need(t.street)) { if (B5.length < need(t.street)) { stop = `Il manque ${{ flop: 'le flop', turn: 'le turn', river: 'la river' }[t.street]}.`; out.need = 'board:' + t.street; break; } no.push(`${e.who === 'hero' ? 'Ton' : 'Une'} action ${STN[st]} arrive trop tard : ignorée.`); continue; }
-      if (e.who?.startsWith?.('n:')) { let c = +e.who.slice(2); for (let g = 0; g < 12 && c > 0 && !t.done && t.street === st && t.toAct !== 0; g++, c--) play(e.v === 'call' ? 'call' : 'fold'); continue; }
+      if (e.who?.startsWith?.('n:')) { let c = +e.who.slice(2); const nm = new Set(ev.slice(q + 1).filter((x) => x.k === 'act' && POSN.includes(x.who)).map((x) => ix(x.who))); for (let g = 0; g < 12 && c > 0 && !t.done && t.street === st && t.toAct !== 0; g++) { const k = t.toAct, left = [...nm].filter((z) => z !== k && z > 0 && t.canAct(z) && !t.acted.has(z)).length; if (e.v !== 'call') { play('fold'); c--; } else if (nm.has(k) || c > left) { play('call'); c--; } else quiet(); } continue; }
       if (e.who === 'all') { const later = new Set(ev.slice(q + 1).filter((x) => x.k === 'act' && x.street === st && x.who && x.who !== 'all').map((x) => resolve(x.who))); for (let g = 0; g < 12 && !t.done && t.street === st && t.toAct !== 0 && !(e.v === 'fold' && later.has(t.toAct)); g++) { const Lg = t.legal(); play(e.v === 'fold' ? (Lg.canCheck ? 'check' : 'fold') : e.v === 'call' && !Lg.canCheck ? 'call' : Lg.canCheck ? 'check' : 'fold'); } continue; }
       let i = e.who === null || e.who === undefined ? null : resolve(e.who);
       if (i === null) { // Sans sujet : une mise vient du dernier relanceur, une réponse de celui qui doit parler.
-        i = e.v === 'raise' && t.cur <= 1e-9 && t.players[t.aggrPrev ?? 0]?.inHand ? (t.aggrPrev ?? t.toAct) : t.toAct; if (e.v !== 'raise' && e.v !== 'fold' && t.legal().canCheck && e.v === 'call') i = t.toAct; }
+        i = e.v === 'raise' && t.cur <= 1e-9 && t.players[t.aggrPrev ?? 0]?.inHand ? (t.aggrPrev ?? t.toAct) : t.toAct; const z = H.vil ? ix(H.vil) : -1; if (e.v !== 'fold' && z > 0 && i && t.canAct(z) && !t.acted.has(z)) i = z; }
       if (!t.players[i].inHand) { no.push(`${say(i)} était déjà couché : action ignorée.`); continue; } if (!t.canAct(i)) { no.push(`${say(i)} est déjà à tapis : action ignorée.`); continue; }
       let g = 0; const s0 = t.street; while (!t.done && t.toAct !== i && t.street === s0 && g++ < 12) { const k = t.toAct, Lg = t.legal(), lt = t.street === 'pre' && k && !t.acted.has(k) ? ev.slice(q + 1).find((x) => !x.used && x.k === 'act' && x.street === 'pre' && x.who === P[k] && x.v !== 'fold') : null; if (lt && t.cur <= 1 + 1e-9) { lt.used = true; act1(k, lt); } else if (k === 0 && !Lg.canCheck) { const later = ev.slice(q + 1).some((x) => x.k === 'act' && x.who === 'hero'); play(later ? 'call' : 'fold', 0, true); } else quiet(); }
       if (t.done || t.street !== s0) { no.push(`${say(i)} ne peut pas parler à ce moment : action ignorée.`); continue; }

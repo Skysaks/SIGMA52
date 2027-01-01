@@ -526,6 +526,17 @@ label:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 .runact [data-act=lnext] { position: sticky; bottom: 0; z-index: 1; }
 .runact.good [data-act=lnext] { box-shadow: 0 24px 0 8px var(--good-bg); } .runact.bad [data-act=lnext] { box-shadow: 0 24px 0 8px var(--bad-bg); } .runact [data-act=lnext]:focus-visible { outline-offset: -5px; outline-color: var(--accent-ink); }
 
+/* v34 : séance du jour, décliner, accueil à onglets */
+.jbar { display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top, 0px)) 0 0; } .jbar ol { flex: 1; display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; } .jbar li { flex: 1; min-width: 0; display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--muted); } .jbar li::before { content: ''; height: 5px; border-radius: 99px; background: var(--line); transition: background-color .3s; } .jbar li.ok::before { background: var(--accent); } .jbar li.cur::before { background: var(--accent); opacity: .5; } .jbar li.cur { color: var(--ink); } .jbar li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .jbar .btn { min-height: 44px; }
+.jmin { max-width: 340px; margin: 4px 0 18px; } .vhome .note { margin-top: 12px; }
+.vpanel { display: grid; gap: 4px; } .vpanel > .vsegm { margin-bottom: 14px; } .vpanel > .vmore > h2, .vpanel .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.vterr { border-top: 1px solid var(--line); } .vterr > summary { padding: 14px 0; min-height: 44px; font-weight: 600; color: var(--muted); cursor: pointer; } .vterr .vset { padding: 0 0 18px; } .fdev { padding: 0 0 18px; display: grid; gap: 12px; } .fdev p { margin: 0; max-width: 64ch; }
+.run:has(> .jbar) { grid-template-rows: auto auto 1fr auto; } .dduo { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; } .dduo > * { margin: 0; } .dduo > .etsi:has(.eth) { flex: 1 1 100%; order: 2; }
+.dmap { list-style: none; margin: 18px 0; padding: 0; display: grid; gap: 10px; } .dmap li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 10px 18px; align-items: center; background: var(--surface); box-shadow: var(--shadow); border-radius: 16px; padding: 12px 14px 12px 18px; } .dfam { display: grid; gap: 8px; } .dfam i { font-style: normal; font-size: 13px; color: var(--muted); align-self: center; margin: 0 3px; } .dfam .cards { flex: none; flex-wrap: nowrap; } .dact { display: flex; gap: 6px; } .dact button { flex: 1; min-height: 48px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; padding: 6px 8px; cursor: pointer; transition: background-color .18s, border-color .18s, color .18s; } .dact small { display: block; font-weight: 500; font-size: 13px; } .dact button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.dact button:disabled { opacity: 1; cursor: default; } .dact button.dim { color: var(--muted); background: transparent; border-color: var(--line); } .dact button.ok { background: var(--good-bg); color: var(--ink); border-color: var(--good); } .dact button.ko { background: var(--bad-bg); color: var(--ink); border-color: var(--bad); }
+body.fdrop::after { content: 'Dépose tes mains ou ta sauvegarde'; position: fixed; inset: 14px; z-index: 999; display: grid; place-items: center; border: 3px dashed var(--accent); border-radius: 26px; background: color-mix(in srgb, var(--bg) 88%, transparent); color: var(--ink); font-size: clamp(22px, 4vw, 36px); font-weight: 700; pointer-events: none; }
+@media (max-width: 720px) { .dmap li { grid-template-columns: 1fr; padding: 12px 14px; } .dact button { font-size: 14px; } .jbar { gap: 8px; } .jbar li:not(.cur) span { display: none; } .jbar li.cur { flex: 2.2; } .vpanel > .vsegm button { padding: 8px 6px; font-size: 14px; } }
+
 </style>
 <a class="skip" href="#view">Aller au contenu</a>
 <header class="top"><div class="wrap">
@@ -6513,7 +6524,7 @@ label:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
       // Tête-à-tête : le bouton est la petite blinde.
       const [sbi, bbi] = order.length === 2 ? [this.button, order[0]] : [order[0], order[1]];
       this.sbi = sbi; this.bbi = bbi;
-      const hd = this.levels ? `Winamax Poker - Tournament "SIGMA Expresso" buyIn: 0€ level: ${Math.floor((this.handNo - 1) / this.handsPerLevel) + 1} - HandId: #${900000 + this.handNo}-1-${Date.now()} - Holdem no limit (${+this.sb.toFixed(2)}/${+this.bb.toFixed(2)})` : `Winamax Poker - CashGame - HandId: #${900000 + this.handNo}-1-${Date.now()} - Holdem no limit (0.05€/0.10€)`;
+      const hd = this.levels ? `Winamax Poker - Tournament "SIGMA Expresso" buyIn: 0€ level: ${Math.floor((this.handNo - 1) / this.handsPerLevel) + 1} - HandId: #${900000 + this.handNo}-1-${Date.now()} - Holdem no limit (${+this.sb.toFixed(2)}/${+this.bb.toFixed(2)})` : `Winamax Poker - CashGame - HandId: #${900000 + this.handNo}-1-${Date.now()} - Holdem no limit (${this.sb.toFixed(2)}€/${this.bb.toFixed(2)}€)`;
       this.lines = [`${hd} - ${new Date().toISOString().slice(0, 19).replace('T', ' ').replace(/-/g, '/')} UTC`,
         `Table: 'SIGMA Entraînement' ${this.n}-max (real money) Seat #${this.button + 1} is the button`,
         ...this.players.map((p, i) => (p.out ? null : `Seat ${i + 1}: ${p.name} (${p.stack.toFixed(2)}€)`)).filter(Boolean), '*** ANTE/BLINDS ***'];
@@ -20504,7 +20515,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   // Renvoie { h, t, acts, k } prêt à avancer, ou null si la main ne se reconstruit pas (bouton mort, straddle, héros absent).
   function load(h, typeFn, r = Math.random) {
     if (!h || !h.hero || !h.heroCards || h.heroCards.length !== 2 || !(h.bb > 0) || h.rit) return null;
-    const bb = h.bb, all = /^Table 'Racontée'/m.test(h.raw || ''), seats = h.seats.filter((s) => all || h.actions.some((a) => a.p === s.name)).sort((a, b) => a.seat - b.seat), n = seats.length, me = seats.findIndex((s) => s.name === h.hero); if (n < 2 || n > 10 || me < 0) return null;
+    const bb = h.bb, all = h.all || /^Table 'Racontée'/m.test(h.raw || ''), seats = h.seats.filter((s) => all || h.actions.some((a) => a.p === s.name)).sort((a, b) => a.seat - b.seat), n = seats.length, me = seats.findIndex((s) => s.name === h.hero); if (n < 2 || n > 10 || me < 0) return null;
     const P = seats.slice(me).concat(seats.slice(0, me)), idx = Object.fromEntries(P.map((s, i) => [s.name, i])), btn = P.findIndex((s) => s.seat === h.button); if (btn < 0) return null;
     const posts = h.actions.filter((a) => a.type === 'post'), sb = posts.find((a) => a.kind === 'sb'), big = posts.filter((a) => a.kind === 'bb'); if (!sb || !big.length || posts.some((a) => a.kind === 'straddle')) return null;
     const t = new TS.Table({ lineup: P.slice(1).map((s) => typeFn(s.name)), random: r, sb: h.sb / bb, bb: 1, stack: 100 }); t.rebuy = false;
@@ -20605,7 +20616,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   const E = req('Engine', './engine.js'), TS = req('TableSim', './table.js');
   const RK = '23456789TJQKA', SU = { pique: 's', piques: 's', coeur: 'h', coeurs: 'h', carreau: 'd', carreaux: 'd', trefle: 'c', trefles: 'c', spades: 's', hearts: 'h', diamonds: 'd', clubs: 'c' }, SYM = { '♠': 's', '♥': 'h', '♦': 'd', '♣': 'c' };
   const WORD = { as: 'A', roi: 'K', dame: 'Q', valet: 'J', dix: 'T', neuf: '9', huit: '8', sept: '7', six: '6', cinq: '5', quatre: '4', trois: '3', deux: '2', rois: 'K', dames: 'Q', valets: 'J' }, NUMW = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, quinze: 15, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, cents: 100 };
-  const norm = (s) => s.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, ' ').replace(/(\d),(\d)/g, '$1.$2').replace(/€/g, ' € ');
+  const norm = (s) => s.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, ' ').replace(/(\d),(\d)/g, '$1.$2').replace(/€/g, ' € ').replace(/\b(as|rois?|dames?|valets?|dix|neuf|huit|sept|six|cinq|quatre|trois|deux)-(?=(?:as|roi|dame|valet|dix|neuf|huit|sept|six|cinq|quatre|trois|deux)\b)/g, '$1 ');
 
   // ================= Mots =================
   const B = '(?![a-z0-9])';
@@ -20615,6 +20626,8 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
     ['blinds', new RegExp('(?:(?:blindes?|blinds?|cash|en)\\s+)?(\\d+(?:\\.\\d+)?)\\s*[/-]\\s*(\\d+(?:\\.\\d+)?)(?!\\s*(?:de |du )?pot)(?![\\d/%])(?:\\s*(?:€|euros?))?')],
     ['nl', new RegExp('nl\\s?(\\d+)' + B)],
     ['n', new RegExp('(?:table (?:de|a) )?(\\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)[ -]?(?:joueurs|max|handed|personnes)' + B)],
+    ['callers', new RegExp('(\\d|un|une|deux|trois|quatre|cinq) (?:callers?|payeurs?|suiveurs?|calls|clients?)' + B)],
+    ['vs', new RegExp('(?:vs|versus|contre|face (?:a|au))(?= (?:(?:la|le|un|une|l|du|de) )?(?:utg|lj|hj|hijack|lojack|co|cut|btn|bouton|button|bu|sb|bb|petite|grosse|small|big))')],
     ['hu', new RegExp('(?:heads? ?up|hu|tete a tete)' + B)],
     ['street', new RegExp('(?:au |a la |le |la |sur (?:le |la )?)?(pre ?flop|flop|turn|tournant|river|riviere)' + B)],
     ['frac', new RegExp('(?:(demi|moitie|1/2|un demi|half)|(tiers|1/3|un tiers|third)|(2/3|deux tiers)|(3/4|trois quarts)|(1/4|un quart|quart)|(overbet))(?:[ -]?(?:de |du )?pot)?' + B)],
@@ -20665,11 +20678,12 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
       for (const [k, re] of LEX) {
         re.lastIndex = i; const m = re.exec(s); if (!m || !m[0].length) continue;
         // Mêmes signes, sens différent selon la place : une mise attend un montant, un flop attend des cartes.
-        if (k === 'blinds' && (ctx === 'amt' || ctx === 'board' || out.some((t) => t.k === 'call' || t.k === 'raise' || t.k === 'bet') || +m[2] < +m[1])) continue;
+        if (k === 'blinds' && (ctx === 'amt' || ctx === 'board' || (!/^[a-z]/.test(m[0]) && out.some((t) => t.k === 'call' || t.k === 'raise' || t.k === 'bet')) || out.some((t) => t.k === 'street') || +m[2] < +m[1])) continue;
         if (k === 'frac' && ctx !== 'amt' && !/pot/.test(m[0]) && !['pos', 'hero', 'vil'].includes(out[out.length - 1]?.k)) continue; if (k === 'blinds' && ['pos', 'hero', 'vil'].includes(out[out.length - 1]?.k) && out.some((t) => t.k === 'street')) continue;
         if (['cls', 'tri', 'pair'].includes(k) && ctx === 'amt' && (k !== 'cls' || /^[\d ]+$| /.test(m[0]))) continue; if ((k === 'have' || k === 'hero') && ctx === 'board' && /^[aj] (?:[2-9tjqka](?![a-z])|10)/.test(s.slice(i))) continue; if (k === 'tri' && ctx !== 'board') continue; if (k === 'cls' && (ctx === 'board' || (RK.indexOf(r1(m[1])) < RK.indexOf(r1(m[2])) && !/^(?:10|[2-9])\s?(?:10|[2-9])/.test(m[0]) && !m[3] && !m[4]))) continue;
         if (k === 'cls' && / /.test(m[0].trim()) && !/^(?:10|[tjqka2-9]) (?:10|[tjqka2-9])$/.test(m[0].trim())) continue;
-        if (k === 'stack' && ctx === 'amt') continue; if (k === 'rank' && ctx === 'amt' && m[0] !== 'as') continue; if (k === 'pair' && ctx === 'board') continue;
+        if (k === 'cls' && /^a \d/.test(m[0]) && ctx !== 'show') continue; // « à 3 bb », pas « as-trois »
+        if (k === 'stack' && ctx === 'amt') continue; if (k === 'rank' && ((ctx === 'amt' && m[0] !== 'as') || (m[0] === 'a' && ctx !== 'board' && /^a ?\d/.test(s.slice(i))))) continue; if (k === 'pair' && ctx === 'board') continue;
         if (/[♠♥♦♣]/.test(s[i + 1] || '') && !['cards', 'card1'].includes(k)) continue; if (k === 'hero' && m[0] === 'h' && !/^h\s/.test(s.slice(i, i + 2))) continue; if (k === 'have' && m[0] === 'a' && /^a (?:\d|la|l |deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quinze|vingt|trente)/.test(s.slice(i))) { if (ctx !== 'show') continue; }
         if (k === 'check' && m[0] === 'x' && /^x\s?\d/.test(s.slice(i))) continue;
         hit = { k, m, s: m[0] }; break;
@@ -20717,6 +20731,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
         const t = T[j], m = t.m; if (t.k === 'num') return [{ v: +m[1], u: m[2] && /^b/.test(m[2]) ? 'bb' : m[2] ? '€' : null }, j + 1]; if (t.k === 'word' && NUMW[m[1]]) return [{ v: NUMW[m[1]], u: m[2] && /^b/.test(m[2]) ? 'bb' : null }, j + 1];
         if (t.k === 'pct') return [{ f: +m[1] / 100 }, j + 1]; if (t.k === 'frac') return [{ f: m[1] ? 0.5 : m[2] ? 1 / 3 : m[3] ? 2 / 3 : m[4] ? 0.75 : m[5] ? 0.25 : 1.25 }, j + 1]; if (t.k === 'pot') return [{ f: 1 }, j + 1]; if (t.k === 'x') return [{ x: +(m[1] || m[2] || m[3]) }, j + 1]; if (t.k === 'allin') return [{ all: true }, j + 1];
         if (t.k === 'pos' && !acted && lastPos === null) { /* « j'ouvre au bouton à 3 » : la place d'abord, le montant ensuite */ if (hero && !H.pos) { H.pos = POSN[t.m.slice(1).findIndex(Boolean)]; lastPos = null; } continue; }
+        if (t.k === 'pos' && !hero && /^(?:ty:|vil)/.test(who || '') && T[j + 1]?.k !== 'sep') { const p = POSN[t.m.slice(1).findIndex(Boolean)]; if (who.startsWith('ty:')) H.types[p] = who.slice(3); who = p; continue; }
         if (t.k === 'pos' && hero && !H.pos) { H.pos = POSN[t.m.slice(1).findIndex(Boolean)]; continue; }
         if (['have', 'noun'].includes(t.k)) continue;
         if (hero && !H.cards && isCard(t) && t.k !== 'num' && t.k !== 'word') { const [C, z] = cardsAt(j, 2); if (C.length === 2) { H.cards = C; j = z - 1; continue; } }
@@ -20724,7 +20739,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
       }
       return [null, i];
     };
-    let carry = null, verb = false; const push = (v, a) => { const w = hero ? 'hero' : who || (v === 'raise' || v === 'call' ? carry : null); ev.push({ k: 'act', v, a, who: w, street }); acted = true; verb = true; carry = null; };
+    let carry = null, verb = false; const push = (v, a) => { if (v === 'raise' && !a && !hero && !who && !carry && !acted) return; const w = hero ? 'hero' : who || (v === 'raise' || v === 'call' ? carry : null); ev.push({ k: 'act', v, a, who: w, street }); acted = true; verb = true; carry = null; };
     for (let i = 0; i < T.length;) {
       const t = T[i], m = t.m; let j = i + 1;
       switch (t.k) {
@@ -20734,6 +20749,8 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
         case 'nl': H.bb = +m[1] / 100; H.sb = H.bb / 2; break;
         case 'n': { const v = NUMW[m[1]] || +m[1]; if (['call', 'fold'].includes(T[j]?.k)) { hero = false; who = 'n:' + v; } else if (!acted) H.n = v; break; }
         case 'hu': H.n = 2; break;
+        case 'callers': { const v = NUMW[m[1]] || +m[1]; hero = false; who = 'n:' + v; push('call'); who = null; break; }
+        case 'vs': if (T[j]?.k === 'pos') { const p = POSN[T[j].m.slice(1).findIndex(Boolean)]; H.vil = p; j++; if (T[j]?.k === 'type') { H.types[p] = TYN[T[j].m.slice(1).findIndex(Boolean)]; j++; } } break;
         case 'stack': H.stack = +(m[1] || m[3]); H.su = m[2] || m[4] || ''; break;
         case 'hero': hero = true; who = null; break;
         case 'vil': hero = false; who = 'vil'; break;
@@ -20750,7 +20767,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
         case 'call': { const [a, k] = amtAt(j); push('call', a); j = k; if (T[k]?.k === 'allin') j++; break; }
         case 'nbet': case 'xr': case 'raise': case 'bet': { const [a, k] = amtAt(j); push('raise', a); j = k; if (a && !a.all && T[k]?.k === 'allin') { ev[ev.length - 1].a = { all: true }; j++; } break; }
         case 'allin': if (!acted && !hero && who === null && T[j]?.k === 'num') { H.stack = +T[j].m[1]; H.su = T[j].m[2] || ''; j++; } else push('raise', { all: true }); break;
-        case 'have': case 'show': { let k = j; while (T[k] && ['have'].includes(T[k].k)) k++; if (isCard(T[k]) && !(T[k].k === 'num' && T[k].m[2])) { const [C, z] = cardsAt(k, 2); if (C.length === 2) { if (!H.cards && (hero || (who === null && !acted))) H.cards = C; else if (!hero && who !== null) ev.push({ k: 'show', who, c: C }); else if (!H.cards) H.cards = C; j = z; } } else if (T[k]?.k === 'num' && hero && !acted) { H.stack = +T[k].m[1]; H.su = T[k].m[2] || ''; j = k + 1; } break; }
+        case 'have': case 'show': { let k = j; while (T[k] && ['have'].includes(T[k].k)) k++; if (isCard(T[k]) && !(T[k].k === 'num' && T[k].m[2])) { const [C, z] = cardsAt(k, 2); if (C.length === 2) { if (!H.cards && (hero || (who === null && !acted))) H.cards = C; else if (!hero && (who !== null || acted)) ev.push({ k: 'show', who: who ?? 'vil', c: C }); else if (!H.cards) H.cards = C; j = z; } } else if (T[k]?.k === 'num' && hero && !acted) { H.stack = +T[k].m[1]; H.su = T[k].m[2] || ''; j = k + 1; } break; }
         default: if (isCard(t) && !(t.k === 'num' || t.k === 'word') ) { const [C, z] = cardsAt(i, 2); if (C.length === 2) { if (!H.cards && !(who && who !== 'vil')) H.cards = C; else if (who) ev.push({ k: 'show', who, c: C }); j = Math.max(z, i + 1); } }
           else if (['x', 'frac', 'pct', 'pot'].includes(t.k) && (hero || who)) { const [a, k] = amtAt(i); push('raise', a); j = k; }
           else if (t.k === 'num' || (t.k === 'word' && m[2])) { const v = t.k === 'num' ? +m[1] : NUMW[m[1]], u = m[2] && /^b/.test(m[2]) ? 'bb' : null; if (isCard(t) && !acted && !H.cards && isCard(T[i + 1]) && street === 'pre' && !u) { const [C, z] = cardsAt(i, 2); if (C.length === 2) { H.cards = C; j = z; break; } } const L = ev[ev.length - 1]; if (!acted && v >= 30 && !who) { if (!H.stack) { H.stack = v; H.su = m[2] || ''; } } else if ((hero || who) && !(L && L.who === (hero ? 'hero' : who) && T[i - 1]?.k !== 'sep' && L.a)) push('raise', { v, u }); }
@@ -20823,11 +20840,11 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
       }
       if (t.done) { no.push('La fin du récit dépasse la fin du coup : ignorée.'); break; }
       if (IX[t.street] > IX[st] || B5.length < need(t.street)) { if (B5.length < need(t.street)) { stop = `Il manque ${{ flop: 'le flop', turn: 'le turn', river: 'la river' }[t.street]}.`; out.need = 'board:' + t.street; break; } no.push(`${e.who === 'hero' ? 'Ton' : 'Une'} action ${STN[st]} arrive trop tard : ignorée.`); continue; }
-      if (e.who?.startsWith?.('n:')) { let c = +e.who.slice(2); for (let g = 0; g < 12 && c > 0 && !t.done && t.street === st && t.toAct !== 0; g++, c--) play(e.v === 'call' ? 'call' : 'fold'); continue; }
+      if (e.who?.startsWith?.('n:')) { let c = +e.who.slice(2); const nm = new Set(ev.slice(q + 1).filter((x) => x.k === 'act' && POSN.includes(x.who)).map((x) => ix(x.who))); for (let g = 0; g < 12 && c > 0 && !t.done && t.street === st && t.toAct !== 0; g++) { const k = t.toAct, left = [...nm].filter((z) => z !== k && z > 0 && t.canAct(z) && !t.acted.has(z)).length; if (e.v !== 'call') { play('fold'); c--; } else if (nm.has(k) || c > left) { play('call'); c--; } else quiet(); } continue; }
       if (e.who === 'all') { const later = new Set(ev.slice(q + 1).filter((x) => x.k === 'act' && x.street === st && x.who && x.who !== 'all').map((x) => resolve(x.who))); for (let g = 0; g < 12 && !t.done && t.street === st && t.toAct !== 0 && !(e.v === 'fold' && later.has(t.toAct)); g++) { const Lg = t.legal(); play(e.v === 'fold' ? (Lg.canCheck ? 'check' : 'fold') : e.v === 'call' && !Lg.canCheck ? 'call' : Lg.canCheck ? 'check' : 'fold'); } continue; }
       let i = e.who === null || e.who === undefined ? null : resolve(e.who);
       if (i === null) { // Sans sujet : une mise vient du dernier relanceur, une réponse de celui qui doit parler.
-        i = e.v === 'raise' && t.cur <= 1e-9 && t.players[t.aggrPrev ?? 0]?.inHand ? (t.aggrPrev ?? t.toAct) : t.toAct; if (e.v !== 'raise' && e.v !== 'fold' && t.legal().canCheck && e.v === 'call') i = t.toAct; }
+        i = e.v === 'raise' && t.cur <= 1e-9 && t.players[t.aggrPrev ?? 0]?.inHand ? (t.aggrPrev ?? t.toAct) : t.toAct; const z = H.vil ? ix(H.vil) : -1; if (e.v !== 'fold' && z > 0 && i && t.canAct(z) && !t.acted.has(z)) i = z; }
       if (!t.players[i].inHand) { no.push(`${say(i)} était déjà couché : action ignorée.`); continue; } if (!t.canAct(i)) { no.push(`${say(i)} est déjà à tapis : action ignorée.`); continue; }
       let g = 0; const s0 = t.street; while (!t.done && t.toAct !== i && t.street === s0 && g++ < 12) { const k = t.toAct, Lg = t.legal(), lt = t.street === 'pre' && k && !t.acted.has(k) ? ev.slice(q + 1).find((x) => !x.used && x.k === 'act' && x.street === 'pre' && x.who === P[k] && x.v !== 'fold') : null; if (lt && t.cur <= 1 + 1e-9) { lt.used = true; act1(k, lt); } else if (k === 0 && !Lg.canCheck) { const later = ev.slice(q + 1).some((x) => x.k === 'act' && x.who === 'hero'); play(later ? 'call' : 'fold', 0, true); } else quiet(); }
       if (t.done || t.street !== s0) { no.push(`${say(i)} ne peut pas parler à ce moment : action ignorée.`); continue; }
@@ -20892,6 +20909,94 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.EtSi = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
+<script data-s52>// Décliner un coup : la même situation (places, mises, adversaire), avec d'autres cartes. D'un cas, on tire une règle.
+// Une variante n'est gardée que si la méthode aurait joué ces cartes de la même façon jusque-là.
+(function (root) {
+  const req = (n, f) => root[n] || require(f);
+  const E = req('Engine', './engine.js'), HH = req('HH', './hh.js'), TS = req('TableSim', './table.js'), PB = req('Playbook', './playbook.js'), V = req('Voie', './voie.js'), L = req('Lire', './lire.js'), P = req('Parties', './parties.js');
+  const NB = { pre: 0, flop: 3, turn: 4, river: 5 };
+  // Familles de mains, de la plus forte à la plus faible.
+  const POST = { tres: 'Double paire ou mieux', forte: 'Top paire solide, overpaire', moyenne: 'Paire moyenne, top paire au petit kicker', faible: 'Petite paire', tirage: 'Tirage', rien: 'Rien' };
+  const PREF = { gp: 'Grosse paire (10 et plus)', af: 'As-roi, as-dame', pp: 'Paire de 2 à 9', hh: 'Deux hautes cartes', ax: 'Petit as', sc: 'Cartes assorties qui se suivent', rr: 'Le reste' };
+  function family(c, b) {
+    if (b.length) return L.CATS[L.catOf(c, b)]; const [x, y] = [c[0] >> 2, c[1] >> 2].sort((a, z) => z - a), su = (c[0] & 3) === (c[1] & 3); if (x === y) return x >= 8 ? 'gp' : 'pp'; if (x === 12 && y >= 10) return 'af'; if (y >= 8) return 'hh'; if (x === 12) return 'ax'; return su && x - y <= 2 && y >= 2 ? 'sc' : 'rr';
+  }
+  // Main en cours sur la table d'entraînement → historique partiel.
+  function fromTable(t) { const h = HH.parseHand(t.lines.join('\n')); h.all = true; return { h, K: h.actions.filter((a) => a.type !== 'post').length }; }
+  const at = (h, K, c, b) => { const acts = []; let k = 0; for (const a of h.actions) { if (a.type === 'post') acts.push(a); else if (k < K) { acts.push(a); k++; } } return { ...h, all: true, raw: h.raw, heroCards: c, board: b, shown: {}, actions: acts }; };
+  // Rejoue jusqu'à la décision ; `free` : tes décisions d'origine qui s'écartaient déjà de la méthode, qu'on n'exige plus.
+  function reach(h, K, typeFn, r, free, upto = K) {
+    const G = P.load(h, typeFn, r); if (!G) return null; G.ask = true; let s, seen = 0; while ((s = P.toHero(G)) === true) { if (G.k >= upto) return G.k === K || upto < K ? G : null; if (!free.has(G.k)) { const t = G.t, o = V.options(t, PB.decide(t, 0, {}), false), k = P.realIdx(o.opts, G.acts[G.k], h.bb); if (k >= 0 && !o.ok.includes(k)) return null; } if (!P.apply(G) || seen++ > 20) return null; } return null;
+  }
+  function make(h, K, typeFn, r = Math.random) {
+    const G0 = P.load(at(h, K, h.heroCards, h.board), typeFn, r); if (!G0) return null; G0.ask = true; const free = new Set(); let s, n = 0;
+    while ((s = P.toHero(G0)) === true && G0.k < K && n++ < 20) { const t = G0.t, o = V.options(t, PB.decide(t, 0, {}), false), k = P.realIdx(o.opts, G0.acts[G0.k], h.bb); if (k < 0 || !o.ok.includes(k)) free.add(G0.k); if (!P.apply(G0)) return null; }
+    if (s !== true || G0.k !== K) return null; const street = G0.t.street, nb = NB[street], R0 = !!L.read(G0.t, r), pool = [], keys = new Set(), okPre = new Map(); let tries = 0;
+    const preK = (() => { let k = 0, c = 0; for (const a of h.actions) { if (a.type === 'post') continue; if (a.street === 'pre') c = k + 1; k++; } return Math.min(K, c); })();
+    const one = () => {
+      tries++; const D = []; while (D.length < 2 + nb) { const c = (r() * 52) | 0; if (!D.includes(c)) D.push(c); } const c = D.slice(0, 2), b = D.slice(2), cl = E.abstractOf(c[0], c[1]);
+      if (nb && preK) { if (!okPre.has(cl)) { const g = reach(at(h, K, c, b), K, typeFn, r, free, preK); okPre.set(cl, !!g); } if (!okPre.get(cl)) return; }
+      const g = reach(at(h, K, c, b), K, typeFn, r, free); if (!g) return; const q = P.question(g, r); if (R0 && !q.R) return; const key = c.slice().sort().join() + b.join(); if (keys.has(key)) return; keys.add(key); pool.push({ G: g, q, c, b, f: family(c, b), a: q.opts[q.best].type, okT: [...new Set(q.ok.map((k) => q.opts[k].type))], m: b.length ? L.motifMain(c, b) : cl });
+    };
+    const api = {
+      street, tries: () => tries, pool, step(ms) { const t0 = Date.now(); while (Date.now() - t0 < ms && tries < 60000 && pool.length < 260) one(); return pool.length; },
+      // Huit variantes : réponses alternées, familles variées, jamais trois fois la même réponse de suite.
+      pick(k = 8) { const Q = pool.filter((x) => x.q.ok.length < x.q.opts.length && !x.used), by = {}; for (const x of Q) (by[x.a] = by[x.a] || []).push(x); const T = Object.keys(by), out = [], fam = {}; for (let i = 0; out.length < k && i < 200; i++) { const ty = T[i % T.length], B = by[ty]; if (!B?.length) { if (T.every((z) => !by[z].length)) break; continue; } B.sort((a, b) => (fam[a.f] || 0) - (fam[b.f] || 0)); const x = B.shift(); fam[x.f] = (fam[x.f] || 0) + 1; x.used = true; out.push(x); } for (let i = out.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [out[i], out[j]] = [out[j], out[i]]; } for (let i = 2; i < out.length; i++) if (out[i].a === out[i - 1].a && out[i].a === out[i - 2].a) { const j = out.findIndex((x, z) => z > i && x.a !== out[i].a); if (j > 0) [out[i], out[j]] = [out[j], out[i]]; } return out; },
+      // La règle : pour chaque famille, part des cas où chaque action est juste (plusieurs peuvent l'être).
+      card() {
+        const F = nb ? POST : PREF, rows = []; for (const f in F) { const X = pool.filter((x) => x.f === f); if (X.length < 6 || X.length / pool.length < 0.03) continue; const sh = {}; for (const x of X) for (const a of x.okT) sh[a] = (sh[a] || 0) + 1 / X.length; const top = {}; for (const x of X) top[x.a] = (top[x.a] || 0) + 1 / X.length; const best = Object.keys(top).sort((a, b) => top[b] - top[a])[0]; rows.push({ f, t: F[f], n: X.length, p: X.length / pool.length, sh, top, best, ok: Object.keys(sh).filter((a) => sh[a] >= 0.5 || a === best), ex: X.find((x) => x.a === best) }); } return rows;
+      },
+    };
+    return api;
+  }
+  const api = { make, fromTable, family, POST, PREF };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Declin = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script data-s52>// Réunir deux appareils : fusionner deux sauvegardes sans rien perdre ni compter deux fois. Logique pure.
+// Règle : un compteur (exercice, adversaire) vient en entier du côté qui a le plus d'essais ; les listes s'additionnent sans doublon ;
+// pour le reste, la sauvegarde la plus récente l'emporte.
+(function (root) {
+  const isO = (x) => x && typeof x === 'object' && !Array.isArray(x), num = (x) => typeof x === 'number';
+  const keyOf = (x) => (!isO(x) ? JSON.stringify(x) : x.q && x.id ? JSON.stringify([x.id, x.q.sid || '', x.q.q || '', x.q.table ? x.q.table.hero : x.q.cards, x.q.table?.board]) : x.id !== undefined ? 'i' + x.id : JSON.stringify(x));
+  const weight = (x) => { if (!isO(x)) return null; for (const k of ['hands', 'n', 'games']) if (num(x[k])) return x[k]; return null; };
+  const LAST = new Set(['bud', 'streak', 'done', 'ok']), LOW = new Set(['radar']); // dernier en date ; le plus bas est le meilleur
+  function merge(a, b, k = '') { // a : le plus récent
+    if (b === undefined || b === null) return a; if (a === undefined || a === null) return b;
+    if (num(a) && num(b)) return LAST.has(k) ? a : LOW.has(k) ? Math.min(a, b) : Math.max(a, b);
+    if (Array.isArray(a) && Array.isArray(b)) {
+      if ([...a, ...b].every(num)) return b.length > a.length ? b : a; // suites de notes : la plus longue, jamais un mélange
+      const out = b.slice(), at = new Map(out.map((x, i) => [keyOf(x), i])); for (const x of a) { const q = keyOf(x); if (at.has(q)) out[at.get(q)] = isO(x) ? merge(x, out[at.get(q)]) : x; else { at.set(q, out.length); out.push(x); } } return out;
+    }
+    if (isO(a) && isO(b)) {
+      const wa = weight(a), wb = weight(b); if (wa !== null && wb !== null) { if (!!a.m !== !!b.m && ('p' in a || 'rt' in a)) return a.m ? a : b; return wb > wa ? b : a; }
+      const o = { ...b }; for (const q of Object.keys(a)) o[q] = merge(a[q], b[q], q); return o;
+    }
+    return a;
+  }
+  const J = (s) => { try { return JSON.parse(s); } catch (e) { return undefined; } };
+  // Deux sauvegardes complètes { app, date, data: { 'sigma52.xxx': texte } } → une seule.
+  function dumps(mine, other) {
+    if (other?.app !== 'SIGMA 52' || !other.data) throw new Error('Ce fichier n\'est pas une sauvegarde SIGMA 52.');
+    const newer = String(other.date || '') > String(mine.date || ''), out = {}; for (const k of new Set([...Object.keys(mine.data), ...Object.keys(other.data)])) {
+      if (!k.startsWith('sigma52.')) continue; const a = J(mine.data[k]), b = J(other.data[k]); if (a === undefined || b === undefined) { out[k] = mine.data[k] ?? other.data[k]; continue; }
+      if (k === 'sigma52.settings') { out[k] = mine.data[k]; continue; } // réglages : chaque appareil garde les siens
+      let m = newer ? merge(b, a) : merge(a, b);
+      if (k === 'sigma52.vues') m = m.slice(-30000);
+      if (k === 'sigma52.mains') { m.deb = !a.deb ? b.deb : !b.deb ? a.deb : String(b.deb.at || '') > String(a.deb.at || '') ? b.deb : a.deb; const dead = new Set([...(a.sup || []), ...(b.sup || [])]); m.sup = [...dead].slice(-300); m.list = m.list.filter((x) => !dead.has(x.id)).sort((x, y) => String(y.date || y.at || '').localeCompare(String(x.date || x.at || ''))).slice(0, 160); }
+      if (k === 'sigma52.seance') { m.cur = a.cur; m.draft = a.draft || b.draft || ''; m.log = m.log.sort((x, y) => String(x.at).localeCompare(String(y.at))).slice(-120); }
+      if (k === 'sigma52.voie') { m.goal = a.goal; m.err = (m.err || []).slice(-60); }
+      if (k === 'sigma52.journal' && m.sessions) m.sessions.sort((x, y) => String(x.date).localeCompare(String(y.date)));
+      out[k] = JSON.stringify(m);
+    }
+    return { app: 'SIGMA 52', version: 10, date: new Date().toISOString(), data: out };
+  }
+  // Ce que la fusion a apporté, en mots simples.
+  function gain(before, after) { const g = (d, k, f) => { const x = J(d.data['sigma52.' + k] ?? 'null'); try { return x ? f(x) : 0; } catch (e) { return 0; } }, L = [['mains', (x) => (x.list || []).length, 'main à rejouer', 'mains à rejouer'], ['journal', (x) => (x.sessions || []).length, 'session', 'sessions'], ['voie', (x) => Object.values(x.k || {}).filter((k) => k.m).length, 'compétence validée', 'compétences validées'], ['voie', (x) => Object.values(x.motifs || {}).filter((m) => m.m).length, 'motif automatique', 'motifs automatiques'], ['notes', (x) => Object.keys(x.opponents || {}).length, 'adversaire', 'adversaires']]; return L.map(([k, f, s, p]) => { const n = g(after, k, f) - g(before, k, f); return n > 0 ? `${n} ${n > 1 ? p : s}` : null; }).filter(Boolean); }
+  const api = { merge, dumps, gain };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Fusion = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
 <script data-s52>// Voie rapide : l'accueil à une seule action, et l'écran d'entraînement plein cadre (leçon d'une minute → décisions → rappels → permis de jouer).
 // La logique (compétences, exercices, maîtrise, permis) est dans voie.js ; ici, uniquement l'interface.
 (function () {
@@ -20954,13 +21059,14 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
     if (ses.mode === 'exam') { if (ses.i >= ses.plan.length) return endExam(); return ask(ses.plan[ses.i], { q: null }); }
     if (ses.mode === 'recall') { if (ses.i >= ses.list.length) { ses.phase = 'end'; return; } const it = ses.list[ses.i]; return ask(it.id, { q: it.q || null, err: !!it.q, last: it.last }); }
     if (V.done(s, ses.id)) return advance();
+    if (ses.cap && (ses.c || 0) >= ses.cap) { ses.phase = 'end'; ses.part = true; return; } // séance du jour : on s'arrête à l'heure, la suite demain
     if (ses.bad >= 3) { ses.bad = 0; ses.phase = 'lesson'; ses.again = true; return; }
     const old = Object.keys(s.k).filter((id) => s.k[id].m && id !== ses.id && ['table', 'gen'].includes(V.byId[id]?.kind));
     ses.c = (ses.c || 0) + 1; if (old.length && ses.c % 5 === 0) return ask(old[(Math.random() * old.length) | 0], { mix: true });
     ask(ses.id, { mix: false });
   }
   function advance() {
-    const s = st(), was = V.byId[ses.id].t; if (ses.mode === 'skill') { ses.phase = 'end'; return; }
+    const s = st(), was = V.byId[ses.id].t; if (ses.mode === 'skill' || ses.cap) { ses.phase = 'end'; return; }
     const id = V.nextSkill(s); if (id) startSkill(id, was); else { ses = { mode: 'exam', phase: 'intro', goal: s.goal, banner: was }; }
   }
   function endExam() { const s = st(); s.tries[ses.goal] = (s.tries[ses.goal] || 0) + 1; ses.out = V.examEnd(s, ses.goal, ses.res, today()); ses.phase = 'end'; save(); if (ses.out.pass) X.award?.('module', null, true); }
@@ -21043,7 +21149,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
       ${o.pass ? '' : `<p>À reprendre : ${o.weak.slice(0, 3).map((id) => `<b>${esc(V.byId[id].t)}</b>`).join(', ')}.</p>`}
       ${bad.length ? `<details class="vdet"${o.pass ? '' : ' open'}><summary>${plur(bad.length, 'erreur corrigée', 'erreurs corrigées')}</summary><ul class="verr">${bad.map((x) => `<li><div class="cards mini">${lineOf(x.q)}</div><p><s>${esc(x.q.opts[x.k].l)}</s> <b>${esc(x.q.opts[x.q.best].l)}</b>${x.grave ? ' <span class="pill bad">grave</span>' : ''}</p><p class="note">${esc(x.q.why)}</p></li>`).join('')}</ul></details>` : ''}</section>${foot(o.pass ? big('vsheet', 'Préparer ma première session') : big('vgo', 'Reprendre ces points'))}`;
   }
-  function endHTML() { const r = ses.mode === 'recall'; if (ses.warm) return `${top(1, 'Échauffement fini')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${(ses.good || 0) >= 6 ? 'Tu es prêt' : 'Joue petit aujourd\'hui'}</h1><p class="vrule">${ses.good || 0} justes sur ${ses.list.length}.</p>${(ses.good || 0) >= 6 ? '' : '<p>Plusieurs réponses étaient à côté : joue la limite la plus basse, ou repose-toi.</p>'}</section>${foot(big('sready', 'Voir mon plan de session'))}`; return `${top(1, 'Terminé')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${r ? 'Rappels faits' : 'Compétence solide'}</h1><p class="vrule">${r ? `${ses.good || 0} justes sur ${ses.list.length}.` : esc(V.byId[ses.id].t)}</p><p>${r ? 'Ce que tu réussis revient de plus en plus tard, ce que tu rates revient demain.' : 'Elle reviendra en rappel demain, puis de plus en plus espacée.'}</p></section>${foot(big('vafter', 'Continuer'))}`; }
+  function endHTML() { const r = ses.mode === 'recall'; if (ses.warm) return `${top(1, 'Échauffement fini')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${(ses.good || 0) >= 6 ? 'Tu es prêt' : 'Joue petit aujourd\'hui'}</h1><p class="vrule">${ses.good || 0} justes sur ${ses.list.length}.</p>${(ses.good || 0) >= 6 ? '' : '<p>Plusieurs réponses étaient à côté : joue la limite la plus basse, ou repose-toi.</p>'}</section>${foot(big('sready', 'Voir mon plan de session'))}`; if (ses.part) { const k = st().k[ses.id]; return `${top(k?.p || 0, 'À suivre')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${esc(V.byId[ses.id].t)}</h1><p class="vrule">Encore ${plur(V.left(V.byId[ses.id], k, st().start), 'réponse')} environ avant de la valider. On s'arrête là pour aujourd'hui : ce qui repose s'ancre mieux.</p></section>${foot(big('vafter', 'Continuer'))}`; } return `${top(1, 'Terminé')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${r ? 'Rappels faits' : 'Compétence solide'}</h1><p class="vrule">${r ? `${ses.good || 0} justes sur ${ses.list.length}.` : esc(V.byId[ses.id].t)}</p><p>${r ? 'Ce que tu réussis revient de plus en plus tard, ce que tu rates revient demain.' : 'Elle reviendra en rappel demain, puis de plus en plus espacée.'}</p></section>${foot(big('vafter', 'Continuer'))}`; }
   // ----- Fiche de session -----
   const NL = [2, 5, 10, 25, 50, 100];
   function sheetHTML() {
@@ -21071,7 +21177,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   VIEWS.voie = () => {
     if (!ses) { const s = st(), id = V.nextSkill(s); ses = id ? { mode: 'path', id, phase: 'lesson', bad: 0 } : { mode: 'sheet', goal: s.goal }; }
     const h = X.vx.VIEW[ses.mode] && (ses.phase !== 'q') ? X.vx.VIEW[ses.mode](ses) : ses.mode === 'proof' ? proofHTML() : ses.mode === 'sheet' ? sheetHTML() : ses.phase === 'intro' ? examIntro() : ses.phase === 'lesson' ? lessonHTML() : ses.phase === 'q' ? qHTML() : ses.mode === 'exam' ? examEndHTML() : endHTML();
-    return `<div class="run">${h}</div>`;
+    return `<div class="run">${X.vx.wrap ? X.vx.wrap(h, ses) : h}</div>`;
   };
 
   // ================= Actions =================
@@ -21116,24 +21222,27 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
     return N ? { t: N.t, d: N.why, act: N.act, btn: N.btn } : { t: 'Va jouer', d: '', act: 'vsheet', btn: 'Préparer ma session' };
   }
   ACT.vgoalgo = () => { const s = st(); s.goal = V.nextGoal(s) || s.goal; save(); ACT.vgo(); };
-  X.voieNext = nextStep; let allSteps = false; ACT.vall = () => { allSteps = !allSteps; render(); };
+  X.voieNext = nextStep; let allSteps = false, terrO = false; ACT.vall = () => { allSteps = !allSteps; render(); };
   const seg = (act, cur, L, lab) => `<div class="seg" role="group" aria-label="${lab}">${L.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
   function homeHTML(old) {
     const s = st(), N = nextStep(), g = progress(), per = s.permis[s.goal], begun = Object.values(s.k).some((k) => k.n), nx = V.nextSkill(s), loop = per && X.loopCard ? X.loopCard() : '';
     const from = Math.max(0, Math.min(g.P.length - 4, (nx ? g.P.indexOf(nx) : g.P.length) - 1)); // le chemin replié : l'étape en cours et ses voisines
     const step = (id, i) => { const k = V.byId[id], ok = V.done(s, id), cur = id === nx, c = cost(id); return `<li class="${i >= from && i < from + 4 ? (i === from + 3 ? 'near n4' : 'near') : ''}"><button class="vstep ${ok ? 'ok' : cur ? 'cur' : ''}" data-act="vskill" data-id="${id}"><span class="vn">${ok ? ICO.ok : i + 1}</span><span class="vl"><b>${esc(k.t)}</b><span>${ok ? 'Validé' : s.k[id]?.n ? `Encore ${plur(V.left(k, s.k[id], s.start), 'réponse')} environ` : c ? rank(id) : k.kind === 'quiz' ? 'Questions courtes' : ['reg', 'mttpro', 'expert'].includes(k.route) && k.kind === 'gen' ? 'Corrigé au solveur' : 'Exercices'}</span></span>${ICO.go}</button></li>`; };
-    return `<section class="vhome">${X.vx.now ? X.vx.now(s) : ''}<h1>${esc(N.t)}</h1><p class="lead">${esc(N.d)}</p>
-      <div class="row vcta">${big(N.act, N.btn, 'id="vmain"')}${!per && nx ? `<button class="btn xl ghost" data-act="vexam">Passer le permis directement</button>` : per && N.act !== 'vsheet' ? '<button class="btn xl ghost" data-act="vsheet">Fiche de session</button>' : ''}</div>
+    const seg3 = X.vx.panels ? X.vx.panels(s) : 'chemin', H = begun && X.vx.hero ? X.vx.hero(s, N) : null;
+    const terr = `<div><h2>Où veux-tu jouer ?</h2>${seg('vgoal', s.goal, [['cash', 'Cash en ligne'], ['tournoi', 'Tournois'], ['expresso', 'Expresso'], ['live', 'Casino']], 'Terrain')}${seg('vgoal', s.goal, [['reg', 'Régulier'], ['mttpro', 'Tournoi avancé'], ['expert', 'Expert']], 'Aller plus loin')}<p class="note">${esc(V.ROUTES[s.goal].d)}</p></div>`;
+    const path = `<section class="vpath${allSteps ? ' all' : ''}"><h2 class="vh">Le chemin</h2><ol>${g.P.map(step).join('')}<li class="${nx ? '' : 'near'}"><button class="vstep ${per ? 'ok' : !nx ? 'cur' : ''}" data-act="${per ? 'vsheet' : 'vexam'}"><span class="vn">${per ? ICO.ok : '★'}</span><span class="vl"><b>${GOAL_T[s.goal]}</b><span>${per ? 'Obtenu, voir la fiche de session' : `${V.EXAM[s.goal].n} décisions, ${V.EXAM[s.goal].need} justes`}</span></span>${ICO.go}</button></li></ol><button class="btn ghost vall" data-act="vall" aria-expanded="${allSteps}">${allSteps ? 'Réduire' : `Voir les ${g.P.length} étapes`}</button></section>`;
+    return `<section class="vhome">${X.vx.now ? X.vx.now(s) : ''}${H || `<h1>${esc(N.t)}</h1><p class="lead">${esc(N.d)}</p>
+      <div class="row vcta">${big(N.act, N.btn, 'id="vmain"')}${!per && nx ? `<button class="btn xl ghost" data-act="vexam">Passer le permis directement</button>` : per && N.act !== 'vsheet' ? '<button class="btn xl ghost" data-act="vsheet">Fiche de session</button>' : ''}</div>`}
       ${!per || !g.d || g.d < g.P.length ? `<div class="vseg" role="img" aria-label="${g.d} compétences validées sur ${g.P.length}">${g.P.map((id) => `<i class="${V.done(s, id) ? 'on' : id === nx ? 'cur' : ''}"></i>`).join('')}</div>` : ''}</section>
-      <section class="vset"><div><h2>Où veux-tu jouer ?</h2>${seg('vgoal', s.goal, [['cash', 'Cash en ligne'], ['tournoi', 'Tournois'], ['expresso', 'Expresso'], ['live', 'Casino']], 'Terrain')}${seg('vgoal', s.goal, [['reg', 'Régulier'], ['mttpro', 'Tournoi avancé'], ['expert', 'Expert']], 'Aller plus loin')}<p class="note">${esc(V.ROUTES[s.goal].d)}</p></div>
-      ${begun ? '' : `<div><h2>Tu pars de</h2>${seg('vstart', s.start, [['zero', 'Zéro'], ['bases', 'Je connais les bases']], 'Niveau de départ')}<p class="note">${s.start === 'zero' ? 'On commence par les règles.' : 'Trois bonnes réponses suffisent pour passer ce que tu sais déjà.'}</p></div>`}</section>
-      ${loop}${X.vx.read ? X.vx.read(s) : ''}<section class="vpath${allSteps ? ' all' : ''}"><h2>Le chemin</h2><ol>${g.P.map(step).join('')}<li class="${nx ? '' : 'near'}"><button class="vstep ${per ? 'ok' : !nx ? 'cur' : ''}" data-act="${per ? 'vsheet' : 'vexam'}"><span class="vn">${per ? ICO.ok : '★'}</span><span class="vl"><b>${GOAL_T[s.goal]}</b><span>${per ? 'Obtenu, voir la fiche de session' : `${V.EXAM[s.goal].n} décisions, ${V.EXAM[s.goal].need} justes`}</span></span>${ICO.go}</button></li></ol><button class="btn ghost vall" data-act="vall" aria-expanded="${allSteps}">${allSteps ? 'Réduire' : `Voir les ${g.P.length} étapes`}</button></section>
-      ${X.vx.tiles ? X.vx.tiles(s) : ''}
+      ${begun ? '' : `<section class="vset">${terr}<div><h2>Tu pars de</h2>${seg('vstart', s.start, [['zero', 'Zéro'], ['bases', 'Je connais les bases']], 'Niveau de départ')}<p class="note">${s.start === 'zero' ? 'On commence par les règles.' : 'Trois bonnes réponses suffisent pour passer ce que tu sais déjà.'}</p></div></section>`}
+      ${loop}${X.vx.read ? X.vx.read(s) : ''}
+      <section class="vpanel"><div class="vsegm" role="group" aria-label="Choisir soi-même">${[['chemin', 'Le chemin'], ['lire', 'Lire une table'], ['plus', 'S\'entraîner']].map(([k, l]) => `<button data-act="vpan" data-v="${k}" aria-pressed="${seg3 === k}">${l}</button>`).join('')}</div>${seg3 === 'lire' ? X.vx.lire(s) : seg3 === 'plus' ? X.vx.tiles(s) : path}</section>
+      ${begun ? `<details class="vterr" id="vterr"${terrO ? ' open' : ''}><summary>Terrain : ${esc(V.ROUTES[s.goal].t)}</summary><section class="vset">${terr}</section></details>` : ''}${begun && X.vx.dev ? X.vx.dev() : ''}
       <details class="vlab"${s.lab ? ' open' : ''} id="vlab"><summary>Tableau de bord complet : plan du jour, révisions, programme, bankroll</summary><div class="vlabin">${s.lab ? old() : ''}</div></details>`;
   }
   const baseJour = VIEWS.jour;
   VIEWS.jour = () => homeHTML(() => { let h = baseJour(); const s = st(); if (s.permis[s.goal] && X.loopCard) h = h.replace(X.loopCard(), ''); return h.replace(/<h1>/g, '<h2 class="h1">').replace(/<\/h1>/g, '</h2>'); });
-  document.addEventListener('toggle', (e) => { if (e.target.id !== 'vlab') return; const s = st(); if (!!s.lab !== e.target.open) { s.lab = e.target.open; save(); render(); } }, true);
+  document.addEventListener('toggle', (e) => { if (e.target.id === 'vterr') terrO = e.target.open; if (e.target.id !== 'vlab') return; const s = st(); if (!!s.lab !== e.target.open) { s.lab = e.target.open; save(); render(); } }, true);
   X.voie = { get ses() { return ses; }, st };
 })();
 </script>
@@ -21255,7 +21364,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   const cards = (h, sm) => `<div class="cards">${h.map((c) => cardHTML(c, sm)).join('')}</div>`;
 
   // ================= Accueil =================
-  vx.read = (s) => {
+  vx.lire = (s) => {
     const T = { cartes: L.tally(s, 'cartes'), habits: L.tally(s, 'habits'), salle: L.tally(s, 'salle') }, due = Object.values(s.motifs || {}).filter((x) => x.m && x.due <= today()).length, line = (t) => (t.seen ? `${t.auto} automatiques sur ${t.all}` : `${t.all} à reconnaître`);
     return `<section class="vmore"><h2>Lire une table</h2><div class="vtiles l4"><button data-act="lcoup" class="big"><b>Dans le coup</b><span>Une main jouée jusqu'au bout, une question à la fois : ce que tu as, ce qu'il a, le prix, l'action, la conclusion.</span>${s.coup ? `<em>${plur(s.coup.n, 'coup lu', 'coups lus')}</em>` : ''}</button>
       <button data-act="lflash" data-p="cartes"><b>Motifs éclair</b><span>Mains, tirages, tableaux, cartes qui tombent</span><em>${line(T.cartes)}</em></button><button data-act="lflash" data-p="habits"><b>Habitudes de jeu</b><span>Une suite d'actions, ce qu'elle cache</span><em>${line(T.habits)}</em></button><button data-act="lflash" data-p="salle"><b>Comportements</b><span>Gestes, rythme, paroles, signes en ligne</span><em>${line(T.salle)}</em></button><button data-act="lalbum"><b>Album</b><span>Tout ce qui se reconnaît, et ce que ça vaut</span>${due ? `<em>${plur(due, 'motif')} à revoir</em>` : ''}</button></div></section>`;
@@ -21265,8 +21374,8 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   const N = 20, PT = { cartes: 'Motifs éclair', habits: 'Habitudes de jeu', salle: 'Comportements' };
   let auto = null, t0 = 0;
   ACT.lflash = (t) => vx.open({ mode: 'flash', phase: 'intro', p: t.dataset.p });
-  ACT.lflashgo = () => { const p = vx.ses.p; vx.ses = { mode: 'flash', phase: 'play', p, i: 0, a: null, good: 0, neu: [], miss: [], times: [] }; nextTrial(); vx.show(); };
-  function nextTrial() { const S = vx.ses; if (S.i >= N) { S.phase = 'end'; vx.save(); return; } S.i++; S.a = null; S.r = null; let id, q; for (let k = 0; k < 8 && !q; k++) { id = L.nextMotif(st(), S.p, today()); q = L.trial(id); } S.q = q; if (!q) { S.phase = 'end'; return; } t0 = performance.now(); }
+  ACT.lflashgo = (n) => { const p = vx.ses.p; vx.ses = { mode: 'flash', phase: 'play', p, N: +n || 0, i: 0, a: null, good: 0, neu: [], miss: [], times: [] }; nextTrial(); vx.show(); };
+  function nextTrial() { const S = vx.ses; if (S.i >= (S.N || N)) { S.phase = 'end'; vx.save(); return; } S.i++; S.a = null; S.r = null; let id, q; for (let k = 0; k < 8 && !q; k++) { id = L.nextMotif(st(), S.p, today()); q = L.trial(id); } S.q = q; if (!q) { S.phase = 'end'; return; } t0 = performance.now(); }
   function ansFlash(k) {
     const S = vx.ses; if (S.a !== null) return; const sec = (performance.now() - t0) / 1000, q = S.q, s = st(), first = !((s.motifs || {})[q.id]?.n > 1), ok = k === q.ok; S.a = k; S.sec = sec; S.r = L.score(s, q.id, ok, sec, today()); s.tot = (s.tot || 0) + 1; hist(s, ok); if (ok) { S.good++; S.times.push(sec); } else S.miss.push(q.id); if (S.r.just) S.neu.push(q.id); vx.save();
     // Juste, déjà vu : on enchaîne. Raté ou nouveau : on prend le temps de comprendre.
@@ -21287,20 +21396,20 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
     const s = st(), T = L.tally(s, S.p);
     if (S.phase === 'intro') return `${vx.top(T.all ? T.auto / T.all : 0, `${T.auto} sur ${T.all}`)}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${PT[S.p]}</h1><p class="vrule">${{ cartes: 'Reconnais la situation avant de réfléchir. Vise quatre secondes.', habits: 'Tu vois ce qu\'un joueur a fait. Dis ce qu\'il tient le plus souvent.', salle: 'Un geste, un rythme, une phrase : est-ce que ça annonce quelque chose ?' }[S.p]}</p>
       <ul class="vpts"><li>${N} essais, environ deux minutes.</li><li>Ce que tu rates ou reconnais lentement revient vite. Trois réponses justes et rapides de suite : le motif est automatique, et revient un autre jour.</li>${S.p === 'habits' ? `<li>Mesuré sur ${fr((L.data?.hands || 0) / 1e6, 1)} million de mains simulées. À confirmer avec les abattages de tes vrais adversaires : importe tes mains, l'album les compte.</li>` : S.p === 'salle' ? '<li>Ces signes viennent de l\'expérience des joueurs. Un signe ne renverse jamais une décision claire.</li>' : ''}</ul></section>${vx.foot(vx.big('lflashgo', 'Commencer'))}`;
-    if (S.phase === 'end') { const avg = S.times.length ? S.times.reduce((a, b) => a + b, 0) / S.times.length : 0, U = [...new Set(S.miss)]; return `${vx.top(T.auto / T.all, `${T.auto} sur ${T.all}`)}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${S.good} justes sur ${N}</h1><p class="vrule">${avg ? `${fr(avg, 1)} secondes par bonne réponse.` : ''} ${S.neu.length ? `${plur(S.neu.length, 'nouveau motif automatique', 'nouveaux motifs automatiques')}.` : ''}</p>${S.neu.length ? `<ul class="vpts">${S.neu.map((id) => `<li>${esc(nm(id))}</li>`).join('')}</ul>` : ''}${U.length ? `<h2>À revoir</h2><ul class="lrev">${U.map((id) => `<li><b>${esc(nm(id))}</b><span>${esc(why(id))}</span></li>`).join('')}</ul>` : ''}</section>${vx.foot(`<div class="row vtwo"><button class="btn xl" data-act="vclose">Terminer</button>${vx.big('lflashgo', 'Encore 20')}</div>`)}`; }
-    const q = S.q, over = S.a !== null, good = S.a === q.ok; return `${vx.top((S.i - 1) / N, `${S.i} sur ${N}`)}<section class="runbody">${flash(S)}<div class="vq1">${trialBody(q)}</div></section>${over ? vx.foot(`${opt(q.opts, S.a, q.ok, [q.ok])}<div class="vfb"><p><b>${good ? `Juste, en ${fr(S.sec, 1)} s.` : `Non : ${esc(q.opts[q.ok]).toLowerCase()}.`}</b></p>${learn(q)}${vx.big('lnext', 'Continuer')}</div>`, good ? 'good' : 'bad') : vx.foot(opt(q.opts, null, q.ok, []))}`;
+    if (S.phase === 'end') { const avg = S.times.length ? S.times.reduce((a, b) => a + b, 0) / S.times.length : 0, U = [...new Set(S.miss)]; return `${vx.top(T.auto / T.all, `${T.auto} sur ${T.all}`)}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${S.good} justes sur ${S.N || N}</h1><p class="vrule">${avg ? `${fr(avg, 1)} secondes par bonne réponse.` : ''} ${S.neu.length ? `${plur(S.neu.length, 'nouveau motif automatique', 'nouveaux motifs automatiques')}.` : ''}</p>${S.neu.length ? `<ul class="vpts">${S.neu.map((id) => `<li>${esc(nm(id))}</li>`).join('')}</ul>` : ''}${U.length ? `<h2>À revoir</h2><ul class="lrev">${U.map((id) => `<li><b>${esc(nm(id))}</b><span>${esc(why(id))}</span></li>`).join('')}</ul>` : ''}</section>${vx.foot(`<div class="row vtwo"><button class="btn xl" data-act="vclose">Terminer</button>${vx.big('lflashgo', 'Encore 20')}</div>`)}`; }
+    const q = S.q, over = S.a !== null, good = S.a === q.ok; return `${vx.top((S.i - 1) / (S.N || N), `${S.i} sur ${S.N || N}`)}<section class="runbody">${flash(S)}<div class="vq1">${trialBody(q)}</div></section>${over ? vx.foot(`${opt(q.opts, S.a, q.ok, [q.ok])}<div class="vfb"><p><b>${good ? `Juste, en ${fr(S.sec, 1)} s.` : `Non : ${esc(q.opts[q.ok]).toLowerCase()}.`}</b></p>${learn(q)}${vx.big('lnext', 'Continuer')}</div>`, good ? 'good' : 'bad') : vx.foot(opt(q.opts, null, q.ok, []))}`;
   };
   const nm = (id) => L.byId(id)?.n || id, why = (id) => { const m = L.byId(id); return !m ? '' : m.g === 'habit' ? L.CONC[m.conc] : m.g === 'salle' ? m.a : `${m.v} ${m.a}`; };
 
   // ================= Dans le coup =================
   const HANDS = 6;
   ACT.lcoup = () => vx.open({ mode: 'coup', phase: 'intro' });
-  ACT.lcoupgo = () => { const live = st().goal === 'live', P = live ? ['station', 'station', 'nit', 'maniaque', 'reg'] : ['station', 'station', 'reg', 'nit', 'maniaque']; for (let i = 4; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [P[i], P[j]] = [P[j], P[i]]; } vx.ses = { mode: 'coup', phase: 'play', t: new TS.Table({ lineup: P, sb: 0.5, bb: 1, stack: 100 }), hand: 0, log: [], notes: [], a: null }; advance(); vx.show(); };
+  ACT.lcoupgo = (n) => { const live = st().goal === 'live', P = live ? ['station', 'station', 'nit', 'maniaque', 'reg'] : ['station', 'station', 'reg', 'nit', 'maniaque']; for (let i = 4; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [P[i], P[j]] = [P[j], P[i]]; } vx.ses = { mode: 'coup', phase: 'play', N: +n || 0, t: new TS.Table({ lineup: P, sb: 0.5, bb: 1, stack: 100 }), hand: 0, log: [], notes: [], a: null }; advance(); vx.show(); };
   // Joue la méthode jusqu'à une décision qui se lit : après le flop, un seul adversaire, une ligne connue.
   function advance() {
     const S = vx.ses, t = S.t; S.L = null; S.a = null; if (S.src) return S.src.next(S);
     for (let g = 0; g < 4000; g++) {
-      if (!S.run) { if (S.hand >= HANDS) { S.phase = 'end'; const s = st(); s.coup = { n: (s.coup?.n || 0) + S.hand, at: today() }; vx.save(); return; } t.players.forEach((p) => (p.stack = 100)); t.newHand(); S.run = true; S.spots = 0; }
+      if (!S.run) { if (S.hand >= (S.N || HANDS)) { S.phase = 'end'; const s = st(); s.coup = { n: (s.coup?.n || 0) + S.hand, at: today() }; vx.save(); return; } t.players.forEach((p) => (p.stack = 100)); t.newHand(); S.run = true; S.spots = 0; }
       t.runBots(); if (t.done) { S.run = false; if (S.spots) { S.phase = 'show'; S.end = finish(t, S); return; } continue; }
       if (t.street !== 'pre') {
         const R = L.read(t); if (R && (S.spots || R.line.includes('|') || t.legal().toCall > 0)) {
@@ -21323,7 +21432,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
     if (S.phase === 'show') { S.phase = 'play'; advance(); return vx.show(); }
     S.k++; S.a = null; if (S.k >= S.L.length && S.src) { S.src.played(S); advance(); } else if (S.k >= S.L.length) { const o = S.raw[S.act], t = S.t, G = t.legal(); t.act(o.type === 'fold' && G.canCheck ? 'check' : o.type === 'check' && !G.canCheck ? 'fold' : o.type, o.type === 'raise' ? Math.min(G.maxTo, Math.max(o.to, G.minTo)) : 0); advance(); } vx.show();
   };
-  const stepper = (S) => `<ol class="lstep" aria-label="Étapes">${L.STEPS.filter((k) => S.L.some((x) => x.k === k)).map((k) => { const i = S.L.findIndex((x) => x.k === k), d = i < S.k || (i === S.k && S.a !== null); return `<li class="${d ? (S.done[i] ? 'ok' : 'ko') : i === S.k ? 'cur' : ''}"${i === S.k ? ' aria-current="step"' : ''}>${L.STEP_FR[k]}</li>`; }).join('')}</ol>`;
+  const stepper = (S) => S.L.length < 2 ? '' : `<ol class="lstep" aria-label="Étapes">${L.STEPS.filter((k) => S.L.some((x) => x.k === k)).map((k) => { const i = S.L.findIndex((x) => x.k === k), d = i < S.k || (i === S.k && S.a !== null); return `<li class="${d ? (S.done[i] ? 'ok' : 'ko') : i === S.k ? 'cur' : ''}"${i === S.k ? ' aria-current="step"' : ''}>${L.STEP_FR[k]}</li>`; }).join('')}</ol>`;
   vx.VIEW.coup = (S) => {
     if (S.phase === 'intro') { const s = st().steps || {}; return `${vx.top(0, 'Dans le coup')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">Dans le coup</h1><p class="vrule">Six mains. À chaque décision, tu penses dans l'ordre des bons joueurs.</p><ol class="lhow"><li><b>Vois</b> ce que tu as vraiment.</li><li><b>Comprends</b> ce qu'il tient, d'après ce qu'il a fait.</li><li><b>Compare</b> tes chances et le prix.</li><li><b>Agis.</b></li><li><b>Conclus</b> : une phrase à garder sur ce joueur.</li></ol><p class="note">Une étape que tu réussis toujours s'efface peu à peu. À la fin de la main, ses cartes sont montrées.${Object.keys(s).length ? ` Aujourd'hui tu réussis le mieux « ${L.STEP_FR[Object.keys(s).sort((a, b) => rate(s[b]) - rate(s[a]))[0]]} ».` : ''}</p></section>${vx.foot(vx.big('lcoupgo', 'Distribuer'))}`; }
     const HN = S.N || HANDS; if (S.src && S.phase === 'end') return S.src.endHTML(S);
@@ -21331,10 +21440,10 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
       return `${vx.top(1, 'Bilan')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${S.log.filter((x) => x.ok).length} bonnes lectures sur ${S.log.length}</h1><ul class="vbars good">${L.STEPS.filter((k) => by[k]).map((k) => `<li><span>${L.STEP_FR[k]}</span><i style="--w:${Math.max(2, (by[k].ok / by[k].n) * 100)}%"></i><b>${by[k].ok}/${by[k].n}</b></li>`).join('')}</ul>${weak && by[weak].ok < by[weak].n ? `<p>Ton point à travailler : <b>${L.STEP_FR[weak]}</b>.${tip ? ` <button class="btn small" data-act="lflash" data-p="${tip[1]}">${tip[0]}</button>` : ''}</p>` : ''}${S.notes.length ? `<h2>Ce que tu retiens</h2><ul class="lrev">${S.notes.map((n) => `<li><b>${esc(L.TY[n.ty])} : ${esc(n.w.toLowerCase())}</b><span>${esc(n.n)}</span></li>`).join('')}</ul>` : ''}</section>${vx.foot(`<div class="row vtwo"><button class="btn xl" data-act="vclose">Terminer</button>${vx.big('lcoupgo', 'Six autres mains')}</div>`)}`; }
     const T = S.T;
     if (S.phase === 'show' && S.src) return S.src.showHTML(S);
-    if (S.phase === 'show') { const e = S.end; return `${vx.top(S.hand / HANDS, `Main ${S.hand} sur ${HANDS}`)}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${e.folded ? 'Il s\'est couché avec' : 'Il avait'} : ${e.m ? nm(e.m).toLowerCase() : 'cette main'}</h1><div class="lshow"><div><span class="note">${esc(L.TY[e.type])}</span>${cards(e.cards)}</div><div><span class="note">Tableau</span>${cards(e.board, true)}</div></div><p>${esc(e.words)}.</p><p class="vrule">${S.R.share ? (e.g === S.R.share.indexOf(Math.max(...S.R.share.slice(0, 3))) ? 'C\'est bien le cas le plus fréquent.' : 'Cette fois, c\'est un cas plus rare. Une lecture juste perd parfois : ne change pas ta conclusion pour une seule main.') : ''}</p><p class="note">Résultat de la main : ${e.net >= 0 ? '+' : '−'}${fr(Math.abs(e.net), 1)} bb. Dans une vraie partie, tu ne verrais ses cartes qu'à l'abattage.</p></section>${vx.foot(vx.big('lnext', S.hand >= HANDS ? 'Voir le bilan' : 'Main suivante'))}`; }
+    if (S.phase === 'show') { const e = S.end; return `${vx.top(S.hand / HN, `Main ${S.hand} sur ${HN}`)}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${e.folded ? 'Il s\'est couché avec' : 'Il avait'} : ${e.m ? nm(e.m).toLowerCase() : 'cette main'}</h1><div class="lshow"><div><span class="note">${esc(L.TY[e.type])}</span>${cards(e.cards)}</div><div><span class="note">Tableau</span>${cards(e.board, true)}</div></div><p>${esc(e.words)}.</p><p class="vrule">${S.R.share ? (e.g === S.R.share.indexOf(Math.max(...S.R.share.slice(0, 3))) ? 'C\'est bien le cas le plus fréquent.' : 'Cette fois, c\'est un cas plus rare. Une lecture juste perd parfois : ne change pas ta conclusion pour une seule main.') : ''}</p><p class="note">Résultat de la main : ${e.net >= 0 ? '+' : '−'}${fr(Math.abs(e.net), 1)} bb. Dans une vraie partie, tu ne verrais ses cartes qu'à l'abattage.</p></section>${vx.foot(vx.big('lnext', S.hand >= HN ? 'Voir le bilan' : 'Main suivante'))}`; }
     const x = S.L[S.k], over = S.a !== null, ok = over && x.ok.includes(S.a);
     const extra = over && x.k === 'comprendre' ? bars3(x.share, x.best) : over && x.k === 'comparer' && x.need ? `<div class="lprice" role="img" aria-label="Tes chances ${pc(x.eq)}, prix ${pc(x.need)}"><i style="width:${x.eq * 100}%"></i><em style="left:${x.need * 100}%"></em></div><p class="note">Barre : tes chances. Trait : le prix à payer.</p>` : '';
-    return `${vx.top((S.hand - 1 + S.k / S.L.length) / HN, `Main ${S.hand} sur ${HN}`)}<section class="runbody">${stepper(S)}<div class="vq">${vx.tableHTML(T)}<div class="vside"><h1 class="runq" tabindex="-1">${esc(x.q)}</h1><div class="lhand">${cards(T.hero)}<p class="note">${S.say || `${esc(L.TY[S.R.type])} ${esc(L.words(S.R.line).toLowerCase())}.`}</p></div>${vx.sr(T)}</div></div></section>${over ? vx.foot(`${opt(x.opts, S.a, x.best, x.ok)}<div class="vfb"><p><b>${ok ? 'Juste.' : 'Non.'}</b> ${esc(x.why)}</p>${over && x.k === 'agir' && S.src ? S.src.then(S) : ''}${over && x.k === 'agir' && vx.etsi ? vx.etsi(S) : ''}${extra}${vx.big('lnext', S.k + 1 < S.L.length ? `Suite : ${L.STEP_FR[S.L[S.k + 1].k].toLowerCase()}` : 'Continuer la main')}</div>`, ok ? 'good' : 'bad') : vx.foot(opt(x.opts, null, x.best, []))}`;
+    return `${vx.top((S.hand - 1 + S.k / S.L.length) / HN, `Main ${S.hand} sur ${HN}`)}<section class="runbody">${stepper(S)}<div class="vq">${vx.tableHTML(T)}<div class="vside"><h1 class="runq" tabindex="-1">${esc(x.q)}</h1><div class="lhand">${cards(T.hero)}<p class="note">${S.say || `${esc(L.TY[S.R.type])} ${esc(L.words(S.R.line).toLowerCase())}.`}</p></div>${vx.sr(T)}</div></div></section>${over ? vx.foot(`${opt(x.opts, S.a, x.best, x.ok)}<div class="vfb"><p><b>${ok ? 'Juste.' : 'Non.'}</b> ${esc(x.why)}</p>${over && x.k === 'agir' && S.src ? S.src.then(S) : ''}${over && x.k === 'agir' && vx.etsi ? vx.etsi(S) : ''}${extra}${vx.big('lnext', S.k + 1 < S.L.length ? `Suite : ${L.STEP_FR[S.L[S.k + 1].k].toLowerCase()}` : S.src?.stash ? (S.hand < S.N ? 'Suivante' : 'Voir la règle') : 'Continuer la main')}</div>`, ok ? 'good' : 'bad') : vx.foot(opt(x.opts, null, x.best, []))}`;
   };
   const rate = (s) => s.r.reduce((a, b) => a + b, 0) / Math.max(1, s.r.length);
 
@@ -21344,7 +21453,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   let af = 'cartes', aty = 'station';
   ACT.lalbum = () => vx.open({ mode: 'album', phase: 'read' });
   ACT.lalb = (t) => { af = t.dataset.v; render(); }; ACT.lalbt = (t) => { aty = t.dataset.v; render(); };
-  ACT.lone = (t) => { vx.ses = { mode: 'flash', phase: 'play', p: t.dataset.p, i: N, a: null, good: 0, neu: [], miss: [], times: [], q: L.trial(t.dataset.id) }; t0 = performance.now(); vx.show(); };
+  ACT.lone = (t) => { vx.ses = { mode: 'flash', phase: 'play', p: t.dataset.p, N: 0, i: N, a: null, good: 0, neu: [], miss: [], times: [], q: L.trial(t.dataset.id) }; t0 = performance.now(); vx.show(); };
   const state = (id) => { const x = (st().motifs || {})[id]; return !x ? ['new', 'À découvrir'] : x.m ? ['auto', `Automatique, ${fr(x.rt, 1)} s`] : ['cur', `${x.ok}/${x.n} justes, ${fr(x.rt, 1)} s`]; };
   vx.VIEW.album = () => {
     const T = L.tally(st(), af), seg = (a, cur, O, l) => `<div class="seg" role="group" aria-label="${l}">${O.map(([v, n]) => `<button data-act="${a}" data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join('')}</div>`;
@@ -21395,10 +21504,13 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   // Import depuis l'accueil (ou l'application Mac) : analyse, puis débrief à l'écran.
   X.importHands = (text, quiet) => { msg = ''; X.partiesOpen = !quiet; X.lastAnText = null; X.runAnalysis(text, 'real'); if (!X.lastAnText) { X.partiesOpen = false; msg = X.getAnErr?.() || 'Aucune main reconnue dans ce fichier. Formats lus : Winamax, PokerStars, GGPoker.'; render(); return false; } busy = true; render(); return true; };
   document.addEventListener('change', async (e) => {
-    const t = e.target; if (!t.matches?.('[data-pimp]') || !t.files?.length) return; const out = []; let bad = 0;
-    for (const f of t.files) { try { if (/\.zip$/i.test(f.name)) for (const x of await HH.unzip(await f.arrayBuffer())) out.push(x.text); else out.push(await f.text()); } catch (er) { bad++; } }
-    if (out.length) X.importHands(out.join('\n\n\n')); else if (bad) { msg = 'Ce fichier ne s\'ouvre pas.'; render(); }
+    const t = e.target; if (t.matches?.('[data-pimp]') && t.files?.length) X.readHands(t.files);
   });
+  X.readHands = async (files) => {
+    const out = []; let bad = 0;
+    for (const f of files) { try { if (/\.zip$/i.test(f.name)) for (const x of await HH.unzip(await f.arrayBuffer())) out.push(x.text); else out.push(await f.text()); } catch (er) { bad++; } }
+    if (out.length) X.importHands(out.join('\n\n\n')); else if (bad) { msg = 'Ce fichier ne s\'ouvre pas.'; render(); }
+  };
 
   // ================= Débrief =================
   const byId = (id) => M.list.find((x) => x.id === id), cardsOf = (x) => `<div class="cards mini">${x.cards.map((c) => X.cardHTML(c, true)).join('')}</div>`, SF = { pre: 'avant le flop', flop: 'au flop', turn: 'au turn', river: 'à la river' };
@@ -21525,10 +21637,9 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
 
   // ================= Accueil =================
   vx.now = () => { if (!live()) return ''; const c = Z.cur; return `<div class="snow"><div><span>Session commencée à ${clock(c.at)}</span><b>${esc(INT[c.int].t)}</b></div><button class="btn" data-act="sback">Je suis rentré</button></div>`; };
-  const lireSection = vx.read;
   vx.read = (s) => {
     const D = PA.M.deb, L = PA.M.list, n = PA.todo().length, C = Object.values(state.notes.opponents || {}).filter((o) => o.hands >= 30).length;
-    return `<section class="vmore"><h2>Ta session</h2>${PA.busy ? '<p class="note" role="status">Lecture de tes mains…</p>' : `<div class="vtiles l4 p3"><button data-act="sgo"><b>Je vais jouer</b><span>Une intention, huit questions d'échauffement</span>${Z.log.length ? `<em>${plur(Z.log.length, 'session suivie', 'sessions suivies')}</em>` : ''}</button><button data-act="srecit"><b>Raconter une main</b><span>Tapée ou dictée, en français, même sans fichier</span>${Z.draft ? '<em>Brouillon en cours</em>' : ''}</button>${PA.imp('tile', `<b>Importer mes mains</b><span>${X.mac ? 'Automatique à l\'ouverture, ou un fichier à la main' : 'Winamax, PokerStars ou GGPoker'}</span>`)}${D ? `<button data-act="pdeb"><b>Débrief</b><span>${D.to ? D.to.split('-').reverse().join('/') : 'Dernier import'}, ${plur(D.hands, 'main')}</span><em>${sg(D.net)} bb</em></button>` : ''}${L.length ? `<button data-act="slist"><b>Mes mains</b><span>Les rejouer, les partager</span><em>${n ? `${n} à revoir` : 'À jour'}</em></button>` : ''}${D ? `<button data-act="pclones"${C ? '' : ' disabled'}><b>Mes adversaires</b><span>Vingt mains contre des robots réglés sur eux</span><em>${C ? plur(C, 'joueur imité', 'joueurs imités') : 'Dès 30 mains vues d\'un joueur'}</em></button>` : ''}</div>`}${PA.msg ? `<p class="note" role="alert">${esc(PA.msg)}</p>` : ''}</section>${lireSection(s)}`;
+    return `<section class="vmore"><h2>Ta session</h2>${PA.busy ? '<p class="note" role="status">Lecture de tes mains…</p>' : `<div class="vtiles l4 p3"><button data-act="sgo"><b>Je vais jouer</b><span>Une intention, huit questions d'échauffement</span>${Z.log.length ? `<em>${plur(Z.log.length, 'session suivie', 'sessions suivies')}</em>` : ''}</button><button data-act="srecit"><b>Raconter une main</b><span>Tapée ou dictée, en français, même sans fichier</span>${Z.draft ? '<em>Brouillon en cours</em>' : ''}</button>${PA.imp('tile', `<b>Importer mes mains</b><span>${X.mac ? 'Automatique à l\'ouverture, ou un fichier à la main' : 'Winamax, PokerStars ou GGPoker'}</span>`)}${D ? `<button data-act="pdeb"><b>Débrief</b><span>${D.to ? D.to.split('-').reverse().join('/') : 'Dernier import'}, ${plur(D.hands, 'main')}</span><em>${sg(D.net)} bb</em></button>` : ''}${L.length ? `<button data-act="slist"><b>Mes mains</b><span>Les rejouer, les partager</span><em>${n ? `${n} à revoir` : 'À jour'}</em></button>` : ''}${D ? `<button data-act="pclones"${C ? '' : ' disabled'}><b>Mes adversaires</b><span>Vingt mains contre des robots réglés sur eux</span><em>${C ? plur(C, 'joueur imité', 'joueurs imités') : 'Dès 30 mains vues d\'un joueur'}</em></button>` : ''}</div>`}${PA.msg ? `<p class="note" role="alert">${esc(PA.msg)}</p>` : ''}</section>`;
   };
 
   // ================= Raconter une main =================
@@ -21609,12 +21720,130 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
   function move() {
     const S = vx.ses, r = document.querySelector('.run'), home = document.querySelector('.vhome'), tab = X.getTab(), k = S ? [S.mode, S.phase, S.id, S.i, S.hand, S.k, S.S?.h, S.S?.t?.seq?.length, S.q?.sid, S.c].join('|') : tab, a = S ? String(S.a ?? '') : ''; if (k === key && a === akey) return; const fresh = k !== key; key = k; akey = a; if (reduce() || document.hidden) return;
     const go = (el, f, d = 220, w = 0) => el?.animate?.(f, { duration: d, delay: w, easing: EASE, fill: 'backwards' });
-    if (!S) { if (home) [...document.querySelectorAll('.vhome, .vset, .vmore, .vpath')].slice(0, 5).forEach((e, i) => go(e, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 300, i * 35)); return; }
+    if (!S) { if (home) [...document.querySelectorAll('.vhome, .vset, .vmore, .vpanel')].slice(0, 5).forEach((e, i) => go(e, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 300, i * 35)); return; }
     if (!r) return; if (fresh) { const B = r.querySelector('.runbody'); if (B) [...(B.children.length > 1 ? B.children : [B])].slice(0, 8).forEach((e, i) => go(e, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 260, i * 28)); r.querySelectorAll('.vmid .cd').forEach((e, i) => go(e, [{ opacity: 0, transform: 'translateY(-14px) rotateY(70deg)' }, { opacity: 1, transform: 'none' }], 300, 60 + i * 55)); r.querySelectorAll('.vhero .cd').forEach((e, i) => go(e, [{ opacity: 0, transform: 'translateY(18px) scale(.94)' }, { opacity: 1, transform: 'none' }], 300, 40 + i * 60)); r.querySelectorAll('.runact .vo').forEach((e, i) => go(e, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 220, 80 + i * 30)); }
     else if (a) { go(r.querySelector('.vfb'), [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 240); go(r.querySelector('.vo.ok'), [{ transform: 'scale(1)' }, { transform: 'scale(1.035)' }, { transform: 'scale(1)' }], 320); go(r.querySelector('.vo.ko'), [{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], 260); }
   }
   addEventListener('DOMContentLoaded', () => { const m = document.querySelector('main') || document.body; new MutationObserver(move).observe(m, { childList: true, subtree: false }); });
   X.seance = { Z, live, cur, good, reload() { Object.assign(Z, ls.get('seance', null) || Z); } };
+})();
+</script>
+<script data-s52>// Séance du jour (tout s'enchaîne, mélangé), « Décliner ce coup », onglets de l'accueil, appareils réunis.
+(function () {
+  const X = window.__S52, V = window.Voie, L = window.Lire, D = window.Declin, F = window.Fusion, vx = X.vx, PA = X.parties;
+  const { esc, fr, ACT, render, today, state, Store } = X, { plur } = vx, st = vx.st;
+
+  // ================= Séance du jour =================
+  // Temps moyen par question, en secondes ; corrigé par ton propre rythme (s.jour.r).
+  const T = { rappels: 11, skill: 16, flash: 5, habits: 7, main: 70 };
+  const PLAN = { 5: [['rappels', 5], ['skill', 8], ['flash', 8], ['main', 1]], 10: [['rappels', 8], ['skill', 12], ['flash', 12], ['main', 2]], 20: [['rappels', 12], ['skill', 14], ['flash', 12], ['main', 2], ['skill', 14], ['habits', 10], ['main', 3]] };
+  const NAME = { rappels: 'Rappels', skill: 'Ta compétence', flash: 'Motifs éclair', habits: 'Habitudes de jeu', main: 'Dans le coup' };
+  const J = () => { const s = st(); return (s.jour = s.jour || { d: '', min: 10, r: 1, n: 0 }); };
+  const dues = (s, t = today()) => Math.min(6, V.dueErr(s, t).length) + Math.min(5, V.dueSkills(s, t).length) * 2;
+  const ready = (s) => s.permis[s.goal] || (V.done(s, 'valeur') && V.done(s, 'payer')); // avant, une main entière demande trop d'un coup
+  const nm = (k) => { const s = st(), id = V.nextSkill(s); return k === 'skill' ? (id ? V.byId[id].t : '') : k === 'main' && PA.todo().length ? 'Tes mains à rejouer' : NAME[k]; };
+  function plan(min) {
+    const s = st(), f = Math.max(0.5, Math.min(1.8, 1 / (J().r || 1))), out = []; let due = dues(s);
+    for (const [k, n0] of PLAN[min]) { let n = Math.max(1, Math.round(n0 * (k === 'main' ? 1 : f))); if (k === 'rappels') { if (!due) continue; n = Math.min(n, due); } if (k === 'skill' && !V.nextSkill(s)) { out.push({ k: 'habits', n: 8 }); continue; } if (k === 'main' && !ready(s) && !PA.todo().length) continue; if (k === 'skill' && V.byId[V.nextSkill(s)].kind === 'radar') n = 2; if (['flash', 'habits'].includes(k) && !V.done(s, 'mains') && s.start === 'zero') continue; out.push({ k, n }); }
+    return out.filter((x, i) => !i || x.k !== out[i - 1].k);
+  }
+  const tally = () => { const h = (st().hist || {})[today()] || { n: 0, ok: 0 }; return { n: h.n, ok: h.ok }; };
+  const OPEN = {
+    rappels: (n) => { ACT.vrecall(); vx.ses.list = vx.ses.list.slice(0, n); },
+    skill: (n) => { ACT.vgo(); vx.ses.cap = n; vx.ses.c = 0; },
+    flash: (n) => { vx.ses = { mode: 'flash', p: 'cartes' }; ACT.lflashgo(n); }, habits: (n) => { vx.ses = { mode: 'flash', p: 'habits' }; ACT.lflashgo(n); },
+    main: (n) => { const q = PA.todo().slice(0, n); if (q.length) return ACT.prev(null, q); ACT.lcoupgo(n); },
+  };
+  let on = false; // séance à l'écran : en mémoire seulement, un rechargement la met en pause
+  const solved = () => { const s = st(); return [...Object.entries(s.k).filter(([, k]) => k.m).map(([id]) => 'k' + id), ...Object.entries(s.motifs || {}).filter(([, k]) => k.m).map(([id]) => 'm' + id)]; };
+  ACT.jgo = () => { const j = J(); if (j.cur?.d === today() && j.cur.i < j.cur.S.length) { j.cur.at = Date.now(); return step(); } j.cur = { d: today(), S: plan(j.min), i: 0, at: Date.now(), sec: 0, t0: tally(), had: solved() }; vx.save(); step(); };
+  function step() {
+    const C = J().cur; for (; C.i < C.S.length; C.i++) { const x = C.S[C.i]; if (x.k === 'rappels' && !dues(st())) continue; if (x.k === 'skill' && !V.nextSkill(st())) continue; vx.save(); OPEN[x.k](x.n); on = true; if (X.getTab() !== 'voie') X.go('voie'); vx.show(); return; }
+    finish();
+  }
+  const clockIn = (C) => { C.sec += Math.min(1500, (Date.now() - C.at) / 1000); C.at = Date.now(); };
+  function finish() {
+    const j = J(), C = j.cur, a = tally(), n = a.n - C.t0.n, ok = a.ok - C.t0.ok; clockIn(C); const exp = C.S.reduce((z, x) => z + x.n * T[x.k], 0), r = C.sec / Math.max(30, exp); if (n >= 10 && r > 0.15 && r < 5) j.r = +(0.6 * (j.r || 1) + 0.4 * r).toFixed(2);
+    const was = new Set(C.had), neu = solved().filter((x) => !was.has(x)); j.d = today(); j.n++; j.last = { n, ok, sec: Math.round(C.sec), neu }; j.cur = null; on = false; vx.save(); vx.ses = { mode: 'jour', phase: 'end', out: j.last }; if (X.getTab() !== 'voie') X.go('voie'); vx.show();
+  }
+  ACT.jnext = () => { const C = J().cur; if (!C) return ACT.vclose(); clockIn(C); C.i++; step(); };
+  ACT.jmin = (t) => { const j = J(); j.min = +t.dataset.v; vx.save(); render(); document.querySelector(`[data-act=jmin][data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }); };
+  ACT.jmore = () => { const j = J(); j.cur = null; vx.save(); ACT.jgo(); };
+  const close0 = ACT.vclose; ACT.vclose = (t) => { const C = J().cur; if (on && C) { clockIn(C); vx.save(); } on = false; return close0(t); };
+  const running = () => { const C = J().cur; return on && C?.d === today() ? C : null; };
+  // Chaque écran de la séance : une barre par étape, et une seule sortie à la fin de chacune.
+  vx.wrap = (h, S) => {
+    const C = running(); if (!C || S.mode === 'jour' || S.src?.stash) return h; const x = C.S[C.i]; if (!x) return h; const nx = C.S[C.i + 1], bar = `<div class="jbar"><ol aria-label="Séance du jour">${C.S.map((y, i) => `<li class="${i < C.i ? 'ok' : i === C.i ? 'cur' : ''}"${i === C.i ? ' aria-current="step"' : ''}><span>${esc(y.k === 'skill' ? NAME.skill : NAME[y.k])}</span></li>`).join('')}</ol><button class="btn ghost small" data-act="jnext">Passer</button></div>`;
+    if (S.phase === 'end') { const k = h.lastIndexOf('<div class="runact'); if (k > 0) h = h.slice(0, k) + vx.foot(vx.big('jnext', nx ? `Suite : ${esc(nm(nx.k) || NAME[nx.k])}` : 'Voir le bilan')); return bar.replace(/<button.*<\/button>/, '') + h; } return bar + h;
+  };
+  vx.VIEW.jour = (S) => {
+    const o = S.out, s = st(), m = Math.max(1, Math.round(o.sec / 60)), dem = dues(s, V.day(today(), 1)), K = o.neu.filter((x) => x[0] === 'k').map((x) => V.byId[x.slice(1)]?.t), M = o.neu.filter((x) => x[0] === 'm').map((x) => L.byId(x.slice(1))?.n).filter(Boolean);
+    return `${vx.top(1, 'Séance faite')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${o.n ? `${plur(o.ok, 'réponse juste', 'réponses justes')} sur ${o.n}` : 'Séance faite'}</h1><p class="vrule">${m} minute${m > 1 ? 's' : ''}.${o.n ? ` ${Math.round((o.ok / o.n) * 100)} % de réussite${o.ok / o.n > 0.92 ? ' : la prochaine séance peut être plus dure, avance sur le chemin.' : o.ok / o.n < 0.6 ? ' : c\'est difficile, et c\'est là qu\'on apprend le plus.' : '.'}` : ''}</p>${K.length || M.length ? `<h2>Acquis aujourd'hui</h2><ul class="vpts">${[...K, ...M].slice(0, 8).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<h2>Demain</h2><p>${dem ? `${plur(dem, 'rappel')} environ, puis la suite. Revenir demain compte plus que continuer ce soir.` : 'La suite du chemin. Revenir demain compte plus que continuer ce soir.'}</p></section>${vx.foot(`<div class="row vtwo"><button class="btn xl" data-act="jmore">Encore ${J().min} minutes</button>${vx.big('vclose', 'Terminer')}</div>`)}`;
+  };
+
+  // ================= Accueil =================
+  const list = (A) => (A.length < 2 ? A.join('') : A.slice(0, -1).join(', ') + ' et ' + A[A.length - 1]);
+  vx.hero = (s, N) => {
+    on = false;
+    if (['vexam', 'vsheet', 'vgoalgo'].includes(N.act)) return null; const j = J(), C = j.cur?.d === today() ? j.cur : null, done = j.d === today() && !C, P = C ? C.S.slice(C.i) : plan(j.min); if (!P.length) return null;
+    const say = (x) => (x.k === 'rappels' ? plur(x.n, 'rappel') : x.k === 'skill' ? `« ${esc(nm('skill'))} »` : x.k === 'flash' ? 'motifs éclair' : x.k === 'habits' ? 'habitudes de jeu' : PA.todo().length ? plur(Math.min(x.n, PA.todo().length), 'main à toi à rejouer', 'mains à toi à rejouer') : plur(x.n, 'main à lire', 'mains à lire')), W = [...new Set(P.map(say))], eta = /minutes?\b|min|h\b/.test(N.t) && N.act === 'vgo' ? N.t : '', re = s.real?.sig?.find((x) => x.id === V.nextSkill(s));
+    return `<h1>${C ? 'Ta séance t\'attend' : done ? 'Séance faite' : 'Ta séance du jour'}</h1><p class="lead">${done ? `${j.last ? `${j.last.ok} justes sur ${j.last.n}. ` : ''}Reviens demain : ce qui repose s'ancre mieux. Encore envie\u00a0? Une autre est prête.` : `${C ? 'Il reste : ' : 'Dans l\'ordre : '}${list(W)}.${re ? ' Tes vraies mains montrent une fuite, on commence par elle.' : ''}`}</p>
+      ${C ? '' : `<div class="vsegm jmin" role="group" aria-label="Durée">${[5, 10, 20].map((m) => `<button data-act="jmin" data-v="${m}" aria-pressed="${j.min === m}">${m} min</button>`).join('')}</div>`}
+      <div class="row vcta">${vx.big('jgo', C ? 'Reprendre' : done ? 'Une autre séance' : 'Commencer', 'id="vmain"')}${done ? '<button class="btn xl ghost" data-act="sgo">Je vais jouer</button>' : !s.permis[s.goal] && V.nextSkill(s) ? '<button class="btn xl ghost" data-act="vexam">Passer le permis directement</button>' : s.permis[s.goal] ? '<button class="btn xl ghost" data-act="vsheet">Fiche de session</button>' : ''}</div>${eta ? `<p class="note">${esc(eta)}.</p>` : ''}`;
+  };
+  vx.panels = (s) => s.pan || 'chemin';
+  ACT.vpan = (t) => { st().pan = t.dataset.v; vx.save(); render(); document.querySelector(`[data-act=vpan][data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }); };
+
+  // ================= Décliner ce coup =================
+  const AC = { fold: 'Coucher', check: 'Parole', call: 'Payer', raise: 'Relancer' }, ORD = ['fold', 'check', 'call', 'raise'], SN = { pre: 'avant le flop', flop: 'au flop', turn: 'au turn', river: 'à la river' };
+  const et0 = vx.etsi; vx.etsi = (S) => { if (S.src?.stash) return ''; const e = et0(S); return `<div class="dduo">${e}<p class="ddec"><button class="btn small" data-act="dgo">Décliner : huit autres mains dans ce coup</button></p></div>`; };
+  ACT.dgo = () => {
+    const S = vx.ses; if (!S || S.mode !== 'coup') return; const z = S.src ? { h: S.G.h, K: S.G.k, f: PA.typeFn } : (() => { const t = D.fromTable(S.t), by = Object.fromEntries(S.t.players.slice(1).map((p) => [p.name, p.profile])); return { ...t, f: (n) => by[n] || 'reg' }; })(); let m = null; try { m = D.make(z.h, z.K, z.f); } catch (e) { /* situation non reconstruite */ }
+    const no = (x) => { const b = document.querySelector('.ddec'); if (b) b.textContent = x; vx.announce(x); }; if (!m) return no('Ce coup ne se décline pas : sa situation est trop particulière.'); const b = document.querySelector('[data-act=dgo]'); if (b) { b.disabled = true; b.textContent = 'Je cherche huit mains…'; }
+    let g = 0; const look = () => { if (vx.ses !== S) return; m.step(20); if (m.pool.length < 40 && ++g < 150) return setTimeout(look, 4); const Q = m.pick(8); if (Q.length < 4) return no('Trop peu de mains arrivent à ce moment avec cette méthode : rien à décliner ici.'); start(S, m, Q); }; setTimeout(look, 16);
+  };
+  function start(S0, m, Q) {
+    const S = { mode: 'coup', phase: 'play', src: DS, m, Q, N: Q.length, hand: 0, log: [], notes: [], a: null, res: [], fill: {}, from: { cards: (S0.T.hero || []).slice(), street: m.street }, back: S0 }; vx.ses = S; vx.coup.advance(); vx.show();
+    const more = () => { if (vx.ses !== S || m.pool.length >= 260 || (S.g = (S.g || 0) + 1) > 400) { S.full = true; return; } m.step(7); setTimeout(more, 24); }; setTimeout(more, 300); // le reste des cas se calcule pendant que tu réponds
+  }
+  const DS = {
+    stash: true,
+    next(S) { const x = S.Q[S.hand]; if (!x) { if (!S.full) S.m.step(250); S.rows = S.m.card().filter((r) => r.n >= 6); S.phase = 'end'; return; } S.hand++; S.x = x; S.G = x.G; S.t = x.G.t; S.q = x.q; S.raw = x.q.opts; S.rule = x.q.rule; S.R = x.q.R || { type: 'reg', line: '', words: '' }; S.T = V.snapshot(S.t); S.T.hero.sort((a, b) => b - a); S.say = 'Même coup, mêmes mises : seules tes cartes et le tableau changent.'; S.L = [{ k: 'agir', q: 'Et avec ça ?', opts: x.q.opts.map((o) => o.l.replace(' · ', ', ')), ok: x.q.ok, best: x.q.best, why: x.q.why }]; S.k = 0; S.done = []; },
+    then(S) { return `<p class="pthen">${esc((D.POST[S.x.f] || D.PREF[S.x.f] || '').replace(/^./, (c) => c.toUpperCase()))}.</p>`; },
+    played(S) { S.res.push(S.q.ok.includes(S.act)); },
+    endHTML(S) {
+      const R = S.rows, n = S.res.filter(Boolean).length, acts = ORD.filter((a) => R.some((r) => r.ok.includes(a) || S.m.pool.some((x) => x.q.opts.some((o) => o.type === a)))), lab = (a) => (a === 'raise' && S.m.pool[0].G.t.street !== 'pre' && !S.m.pool[0].G.t.legal().toCall ? 'Miser' : AC[a]), ck = S.ck, full = R.every((r) => S.fill[r.f]), right = R.filter((r) => r.ok.includes(S.fill[r.f])).length, back = `<button class="btn xl" data-act="vclose">Terminer</button>${vx.big('dback', 'Reprendre')}`;
+      if (R.length < 2) return `${vx.top(1, 'Bilan')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${n} justes sur ${S.N}</h1><p>Dans ce coup, presque toutes tes mains appartiennent à la même famille : la règle tient en une ligne, celle que tu viens de jouer.</p></section>${vx.foot(`<div class="row vtwo">${back}</div>`)}`;
+      return `${vx.top(1, 'La règle')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${ck ? `${right} familles justes sur ${R.length}` : `${n} justes sur ${S.N}. Et la règle ?`}</h1><p class="vrule">${ck ? 'Cette ligne vaut pour tout le coup, pas seulement pour ta main.' : `Ce coup, ${SN[S.m.street]} : que fais-tu avec chaque famille de mains ?`}</p>
+        <ul class="dmap">${R.map((r) => { const f = S.fill[r.f]; return `<li><div class="dfam"><b>${esc(r.t)}</b><span class="cards mini">${r.ex.c.slice().sort((a, b) => b - a).map((c) => X.cardHTML(c, true)).join('')}${r.ex.b.length ? `<i aria-hidden="true">sur</i><span class="sr">, tableau : </span>${r.ex.b.map((c) => X.cardHTML(c, true)).join('')}` : ''}</span></div><div class="dact" role="group" aria-label="${esc(r.t)}">${acts.map((a) => `<button data-act="dfill" data-f="${r.f}" data-v="${a}" aria-pressed="${f === a}" ${ck ? 'disabled' : ''} class="${ck ? (r.ok.includes(a) ? 'ok' : f === a ? 'ko' : 'dim') : ''}">${lab(a)}${ck ? `<small>${Math.round((r.sh[a] || 0) * 100)} %</small>` : ''}</button>`).join('')}</div></li>`; }).join('')}</ul>
+        ${ck ? `<p class="note">Pourcentage : part des mains de la famille où ce choix est juste, sur ${S.m.pool.length} mains tirées qui arrivent à ce moment avec la méthode. Plusieurs choix peuvent être justes. Le tableau change d'une main à l'autre : c'est une règle de départ, pas une certitude.</p>` : ''}</section>${vx.foot(ck ? `<div class="row vtwo">${back}</div>` : vx.big('dcheck', full ? 'Vérifier' : 'Montrer la règle'))}`;
+    },
+  };
+  ACT.dfill = (t) => { const S = vx.ses; if (!S?.fill || S.ck) return; S.fill[t.dataset.f] = t.dataset.v; render(); document.querySelector(`[data-act=dfill][data-f="${t.dataset.f}"][data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }); };
+  ACT.dcheck = () => { const S = vx.ses; if (!S?.fill) return; S.ck = true; vx.show(); };
+  ACT.dback = () => { const B = vx.ses?.back; if (!B) return ACT.vclose(); vx.ses = B; vx.show(); };
+
+  // ================= Appareils réunis =================
+  let fmsg = '', devO = false; document.addEventListener('toggle', (e) => { if (e.target.id === 'vdev') devO = e.target.open; }, true); try { fmsg = sessionStorage.getItem('s52fus') || ''; sessionStorage.removeItem('s52fus'); } catch (e) { /* stockage indisponible */ }
+  X.dumpAll = () => { const all = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('sigma52.')) all[k] = localStorage.getItem(k); } } catch (e) { /* stockage indisponible */ } for (const k of Object.keys(state)) all['sigma52.' + k] = JSON.stringify(state[k]); return { app: 'SIGMA 52', version: 10, date: new Date().toISOString(), data: all }; };
+  // Réunit la sauvegarde d'un autre appareil avec celle-ci. Renvoie ce qui a été ajouté.
+  X.fuse = (json) => {
+    const me = X.dumpAll(), out = F.dumps(me, typeof json === 'string' ? JSON.parse(json) : json), g = F.gain(me, out); for (const [k, v] of Object.entries(out.data)) { try { localStorage.setItem(k, v); } catch (e) { throw new Error('Plus de place sur cet appareil : la fusion n\'est pas complète.'); } }
+    for (const k of Object.keys(state)) { const v = out.data['sigma52.' + k]; if (!v) continue; Object.keys(state[k]).forEach((x) => delete state[k][x]); Object.assign(state[k], JSON.parse(v)); Store.save(k); }
+    PA.reload(); X.seance.reload(); return g;
+  };
+  const said = (g) => (g.length ? `Réunis. En plus ici : ${list(g)}.` : 'Réunis : cet appareil avait déjà tout.');
+  X.fuseFile = (txt) => { let m; try { m = said(X.fuse(txt)); try { sessionStorage.setItem('s52fus', m); } catch (e) { /* ignoré */ } setTimeout(() => location.reload(), Store.mode === 'db' ? 2200 : 900); } catch (e) { m = e instanceof SyntaxError ? 'Ce fichier n\'est pas une sauvegarde SIGMA 52.' : e.message; } fmsg = m; if (X.getTab() === 'jour') render(); vx.announce(m); return m; };
+  ACT.fsend = async () => {
+    const d = JSON.stringify(X.dumpAll()), name = `sigma52-sauvegarde-${today()}.json`; if (/Mobi|iPhone|iPad|Android/.test(navigator.userAgent) && navigator.canShare) { try { const f = new File([d], name, { type: 'application/json' }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; } } return ACT.dataexp();
+  };
+  vx.dev = () => `<details class="vterr" id="vdev"${devO || fmsg ? ' open' : ''}><summary>Tes appareils</summary><div class="fdev"><p>${Store.mode === 'db' ? 'La version en ligne suit ton compte, sauf tes mains rejouées, qui restent sur chaque appareil.' : 'Ta progression est sur cet appareil.'} Pour tout réunir : envoie le fichier depuis l'un, ouvre-le sur l'autre. Rien n'est écrasé, rien n'est compté deux fois.</p><div class="row"><button class="btn" data-act="fsend">Envoyer vers un autre appareil</button><label class="btn">Réunir avec un fichier reçu<input type="file" accept=".json,application/json" data-fus hidden></label></div>${fmsg ? `<p role="status"><b>${esc(fmsg)}</b></p>` : ''}</div></details>`;
+  // Un fichier déposé n'importe où : mains ou sauvegarde, l'application reconnaît.
+  X.openFiles = async (L0) => { const H = [], B = []; for (const f of L0) { if (/\.json$/i.test(f.name)) B.push(f); else if (/\.(txt|zip)$/i.test(f.name)) H.push(f); } if (B.length) return X.fuseFile(await B[0].text()); if (H.length) return X.readHands(H); const m = 'Dépose un historique (.txt ou .zip) ou une sauvegarde SIGMA 52 (.json).'; fmsg = m; if (X.getTab() === 'jour') render(); vx.announce(m); };
+  document.addEventListener('change', async (e) => { const t = e.target; if (t.matches?.('[data-fus]') && t.files?.[0]) X.fuseFile(await t.files[0].text()); });
+  const files = (e) => [...(e.dataTransfer?.types || [])].includes('Files'); let depth = 0; const zone = (on) => document.body.classList.toggle('fdrop', on);
+  addEventListener('dragenter', (e) => { if (files(e)) { depth++; zone(true); } }); addEventListener('dragleave', (e) => { if (files(e) && --depth <= 0) { depth = 0; zone(false); } });
+  addEventListener('dragover', (e) => { if (files(e)) e.preventDefault(); }); addEventListener('drop', (e) => { if (!files(e)) return; e.preventDefault(); depth = 0; zone(false); if (e.dataTransfer.files.length) X.openFiles([...e.dataTransfer.files]); });
 })();
 </script>
 <script data-s52>// Pont avec l'application Mac (mac/SIGMA52.swift). Hors de cette application, ce fichier ne fait rien.
@@ -21635,6 +21864,7 @@ __S52lazy("HandQuiz", "7X3LrutIst2vHBzAQBugEsx3Zs1UNShAgm9BbtboogfdZBks+OJ2o9l9J
     act(a, d) { if (a === 'suite') { const n = X.voieNext(); return ACT(n.act); } return ACT(a, d); },
     restore(json) { const j = JSON.parse(json); if (j.app !== 'SIGMA 52' || !j.data) throw new Error('Ce fichier n\'est pas une sauvegarde SIGMA 52.'); for (const [k, v] of Object.entries(j.data)) if (k.startsWith('sigma52.') && typeof v === 'string') localStorage.setItem(k, v); setTimeout(() => location.reload(), 50); return true; },
   };
+  window.S52Mac.fuse = (json) => X.fuseFile(json);
   const ACT = (a, d) => { if (typeof X.ACT[a] !== 'function') return false; X.ACT[a]({ dataset: d || {}, textContent: '' }); return true; };
   addEventListener('load', () => setTimeout(() => { look(); post('ready'); }, 100));
 })();

@@ -21,7 +21,7 @@
   // Renvoie { h, t, acts, k } prêt à avancer, ou null si la main ne se reconstruit pas (bouton mort, straddle, héros absent).
   function load(h, typeFn, r = Math.random) {
     if (!h || !h.hero || !h.heroCards || h.heroCards.length !== 2 || !(h.bb > 0) || h.rit) return null;
-    const bb = h.bb, all = /^Table 'Racontée'/m.test(h.raw || ''), seats = h.seats.filter((s) => all || h.actions.some((a) => a.p === s.name)).sort((a, b) => a.seat - b.seat), n = seats.length, me = seats.findIndex((s) => s.name === h.hero); if (n < 2 || n > 10 || me < 0) return null;
+    const bb = h.bb, all = h.all || /^Table 'Racontée'/m.test(h.raw || ''), seats = h.seats.filter((s) => all || h.actions.some((a) => a.p === s.name)).sort((a, b) => a.seat - b.seat), n = seats.length, me = seats.findIndex((s) => s.name === h.hero); if (n < 2 || n > 10 || me < 0) return null;
     const P = seats.slice(me).concat(seats.slice(0, me)), idx = Object.fromEntries(P.map((s, i) => [s.name, i])), btn = P.findIndex((s) => s.seat === h.button); if (btn < 0) return null;
     const posts = h.actions.filter((a) => a.type === 'post'), sb = posts.find((a) => a.kind === 'sb'), big = posts.filter((a) => a.kind === 'bb'); if (!sb || !big.length || posts.some((a) => a.kind === 'straddle')) return null;
     const t = new TS.Table({ lineup: P.slice(1).map((s) => typeFn(s.name)), random: r, sb: h.sb / bb, bb: 1, stack: 100 }); t.rebuy = false;

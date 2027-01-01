@@ -60,13 +60,14 @@
     if (ses.mode === 'exam') { if (ses.i >= ses.plan.length) return endExam(); return ask(ses.plan[ses.i], { q: null }); }
     if (ses.mode === 'recall') { if (ses.i >= ses.list.length) { ses.phase = 'end'; return; } const it = ses.list[ses.i]; return ask(it.id, { q: it.q || null, err: !!it.q, last: it.last }); }
     if (V.done(s, ses.id)) return advance();
+    if (ses.cap && (ses.c || 0) >= ses.cap) { ses.phase = 'end'; ses.part = true; return; } // séance du jour : on s'arrête à l'heure, la suite demain
     if (ses.bad >= 3) { ses.bad = 0; ses.phase = 'lesson'; ses.again = true; return; }
     const old = Object.keys(s.k).filter((id) => s.k[id].m && id !== ses.id && ['table', 'gen'].includes(V.byId[id]?.kind));
     ses.c = (ses.c || 0) + 1; if (old.length && ses.c % 5 === 0) return ask(old[(Math.random() * old.length) | 0], { mix: true });
     ask(ses.id, { mix: false });
   }
   function advance() {
-    const s = st(), was = V.byId[ses.id].t; if (ses.mode === 'skill') { ses.phase = 'end'; return; }
+    const s = st(), was = V.byId[ses.id].t; if (ses.mode === 'skill' || ses.cap) { ses.phase = 'end'; return; }
     const id = V.nextSkill(s); if (id) startSkill(id, was); else { ses = { mode: 'exam', phase: 'intro', goal: s.goal, banner: was }; }
   }
   function endExam() { const s = st(); s.tries[ses.goal] = (s.tries[ses.goal] || 0) + 1; ses.out = V.examEnd(s, ses.goal, ses.res, today()); ses.phase = 'end'; save(); if (ses.out.pass) X.award?.('module', null, true); }
@@ -149,7 +150,7 @@
       ${o.pass ? '' : `<p>À reprendre : ${o.weak.slice(0, 3).map((id) => `<b>${esc(V.byId[id].t)}</b>`).join(', ')}.</p>`}
       ${bad.length ? `<details class="vdet"${o.pass ? '' : ' open'}><summary>${plur(bad.length, 'erreur corrigée', 'erreurs corrigées')}</summary><ul class="verr">${bad.map((x) => `<li><div class="cards mini">${lineOf(x.q)}</div><p><s>${esc(x.q.opts[x.k].l)}</s> <b>${esc(x.q.opts[x.q.best].l)}</b>${x.grave ? ' <span class="pill bad">grave</span>' : ''}</p><p class="note">${esc(x.q.why)}</p></li>`).join('')}</ul></details>` : ''}</section>${foot(o.pass ? big('vsheet', 'Préparer ma première session') : big('vgo', 'Reprendre ces points'))}`;
   }
-  function endHTML() { const r = ses.mode === 'recall'; if (ses.warm) return `${top(1, 'Échauffement fini')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${(ses.good || 0) >= 6 ? 'Tu es prêt' : 'Joue petit aujourd\'hui'}</h1><p class="vrule">${ses.good || 0} justes sur ${ses.list.length}.</p>${(ses.good || 0) >= 6 ? '' : '<p>Plusieurs réponses étaient à côté : joue la limite la plus basse, ou repose-toi.</p>'}</section>${foot(big('sready', 'Voir mon plan de session'))}`; return `${top(1, 'Terminé')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${r ? 'Rappels faits' : 'Compétence solide'}</h1><p class="vrule">${r ? `${ses.good || 0} justes sur ${ses.list.length}.` : esc(V.byId[ses.id].t)}</p><p>${r ? 'Ce que tu réussis revient de plus en plus tard, ce que tu rates revient demain.' : 'Elle reviendra en rappel demain, puis de plus en plus espacée.'}</p></section>${foot(big('vafter', 'Continuer'))}`; }
+  function endHTML() { const r = ses.mode === 'recall'; if (ses.warm) return `${top(1, 'Échauffement fini')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${(ses.good || 0) >= 6 ? 'Tu es prêt' : 'Joue petit aujourd\'hui'}</h1><p class="vrule">${ses.good || 0} justes sur ${ses.list.length}.</p>${(ses.good || 0) >= 6 ? '' : '<p>Plusieurs réponses étaient à côté : joue la limite la plus basse, ou repose-toi.</p>'}</section>${foot(big('sready', 'Voir mon plan de session'))}`; if (ses.part) { const k = st().k[ses.id]; return `${top(k?.p || 0, 'À suivre')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${esc(V.byId[ses.id].t)}</h1><p class="vrule">Encore ${plur(V.left(V.byId[ses.id], k, st().start), 'réponse')} environ avant de la valider. On s'arrête là pour aujourd'hui : ce qui repose s'ancre mieux.</p></section>${foot(big('vafter', 'Continuer'))}`; } return `${top(1, 'Terminé')}<section class="runbody lesson"><h1 class="runq" tabindex="-1">${r ? 'Rappels faits' : 'Compétence solide'}</h1><p class="vrule">${r ? `${ses.good || 0} justes sur ${ses.list.length}.` : esc(V.byId[ses.id].t)}</p><p>${r ? 'Ce que tu réussis revient de plus en plus tard, ce que tu rates revient demain.' : 'Elle reviendra en rappel demain, puis de plus en plus espacée.'}</p></section>${foot(big('vafter', 'Continuer'))}`; }
   // ----- Fiche de session -----
   const NL = [2, 5, 10, 25, 50, 100];
   function sheetHTML() {
@@ -177,7 +178,7 @@
   VIEWS.voie = () => {
     if (!ses) { const s = st(), id = V.nextSkill(s); ses = id ? { mode: 'path', id, phase: 'lesson', bad: 0 } : { mode: 'sheet', goal: s.goal }; }
     const h = X.vx.VIEW[ses.mode] && (ses.phase !== 'q') ? X.vx.VIEW[ses.mode](ses) : ses.mode === 'proof' ? proofHTML() : ses.mode === 'sheet' ? sheetHTML() : ses.phase === 'intro' ? examIntro() : ses.phase === 'lesson' ? lessonHTML() : ses.phase === 'q' ? qHTML() : ses.mode === 'exam' ? examEndHTML() : endHTML();
-    return `<div class="run">${h}</div>`;
+    return `<div class="run">${X.vx.wrap ? X.vx.wrap(h, ses) : h}</div>`;
   };
 
   // ================= Actions =================
@@ -222,23 +223,26 @@
     return N ? { t: N.t, d: N.why, act: N.act, btn: N.btn } : { t: 'Va jouer', d: '', act: 'vsheet', btn: 'Préparer ma session' };
   }
   ACT.vgoalgo = () => { const s = st(); s.goal = V.nextGoal(s) || s.goal; save(); ACT.vgo(); };
-  X.voieNext = nextStep; let allSteps = false; ACT.vall = () => { allSteps = !allSteps; render(); };
+  X.voieNext = nextStep; let allSteps = false, terrO = false; ACT.vall = () => { allSteps = !allSteps; render(); };
   const seg = (act, cur, L, lab) => `<div class="seg" role="group" aria-label="${lab}">${L.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
   function homeHTML(old) {
     const s = st(), N = nextStep(), g = progress(), per = s.permis[s.goal], begun = Object.values(s.k).some((k) => k.n), nx = V.nextSkill(s), loop = per && X.loopCard ? X.loopCard() : '';
     const from = Math.max(0, Math.min(g.P.length - 4, (nx ? g.P.indexOf(nx) : g.P.length) - 1)); // le chemin replié : l'étape en cours et ses voisines
     const step = (id, i) => { const k = V.byId[id], ok = V.done(s, id), cur = id === nx, c = cost(id); return `<li class="${i >= from && i < from + 4 ? (i === from + 3 ? 'near n4' : 'near') : ''}"><button class="vstep ${ok ? 'ok' : cur ? 'cur' : ''}" data-act="vskill" data-id="${id}"><span class="vn">${ok ? ICO.ok : i + 1}</span><span class="vl"><b>${esc(k.t)}</b><span>${ok ? 'Validé' : s.k[id]?.n ? `Encore ${plur(V.left(k, s.k[id], s.start), 'réponse')} environ` : c ? rank(id) : k.kind === 'quiz' ? 'Questions courtes' : ['reg', 'mttpro', 'expert'].includes(k.route) && k.kind === 'gen' ? 'Corrigé au solveur' : 'Exercices'}</span></span>${ICO.go}</button></li>`; };
-    return `<section class="vhome">${X.vx.now ? X.vx.now(s) : ''}<h1>${esc(N.t)}</h1><p class="lead">${esc(N.d)}</p>
-      <div class="row vcta">${big(N.act, N.btn, 'id="vmain"')}${!per && nx ? `<button class="btn xl ghost" data-act="vexam">Passer le permis directement</button>` : per && N.act !== 'vsheet' ? '<button class="btn xl ghost" data-act="vsheet">Fiche de session</button>' : ''}</div>
+    const seg3 = X.vx.panels ? X.vx.panels(s) : 'chemin', H = begun && X.vx.hero ? X.vx.hero(s, N) : null;
+    const terr = `<div><h2>Où veux-tu jouer ?</h2>${seg('vgoal', s.goal, [['cash', 'Cash en ligne'], ['tournoi', 'Tournois'], ['expresso', 'Expresso'], ['live', 'Casino']], 'Terrain')}${seg('vgoal', s.goal, [['reg', 'Régulier'], ['mttpro', 'Tournoi avancé'], ['expert', 'Expert']], 'Aller plus loin')}<p class="note">${esc(V.ROUTES[s.goal].d)}</p></div>`;
+    const path = `<section class="vpath${allSteps ? ' all' : ''}"><h2 class="vh">Le chemin</h2><ol>${g.P.map(step).join('')}<li class="${nx ? '' : 'near'}"><button class="vstep ${per ? 'ok' : !nx ? 'cur' : ''}" data-act="${per ? 'vsheet' : 'vexam'}"><span class="vn">${per ? ICO.ok : '★'}</span><span class="vl"><b>${GOAL_T[s.goal]}</b><span>${per ? 'Obtenu, voir la fiche de session' : `${V.EXAM[s.goal].n} décisions, ${V.EXAM[s.goal].need} justes`}</span></span>${ICO.go}</button></li></ol><button class="btn ghost vall" data-act="vall" aria-expanded="${allSteps}">${allSteps ? 'Réduire' : `Voir les ${g.P.length} étapes`}</button></section>`;
+    return `<section class="vhome">${X.vx.now ? X.vx.now(s) : ''}${H || `<h1>${esc(N.t)}</h1><p class="lead">${esc(N.d)}</p>
+      <div class="row vcta">${big(N.act, N.btn, 'id="vmain"')}${!per && nx ? `<button class="btn xl ghost" data-act="vexam">Passer le permis directement</button>` : per && N.act !== 'vsheet' ? '<button class="btn xl ghost" data-act="vsheet">Fiche de session</button>' : ''}</div>`}
       ${!per || !g.d || g.d < g.P.length ? `<div class="vseg" role="img" aria-label="${g.d} compétences validées sur ${g.P.length}">${g.P.map((id) => `<i class="${V.done(s, id) ? 'on' : id === nx ? 'cur' : ''}"></i>`).join('')}</div>` : ''}</section>
-      <section class="vset"><div><h2>Où veux-tu jouer ?</h2>${seg('vgoal', s.goal, [['cash', 'Cash en ligne'], ['tournoi', 'Tournois'], ['expresso', 'Expresso'], ['live', 'Casino']], 'Terrain')}${seg('vgoal', s.goal, [['reg', 'Régulier'], ['mttpro', 'Tournoi avancé'], ['expert', 'Expert']], 'Aller plus loin')}<p class="note">${esc(V.ROUTES[s.goal].d)}</p></div>
-      ${begun ? '' : `<div><h2>Tu pars de</h2>${seg('vstart', s.start, [['zero', 'Zéro'], ['bases', 'Je connais les bases']], 'Niveau de départ')}<p class="note">${s.start === 'zero' ? 'On commence par les règles.' : 'Trois bonnes réponses suffisent pour passer ce que tu sais déjà.'}</p></div>`}</section>
-      ${loop}${X.vx.read ? X.vx.read(s) : ''}<section class="vpath${allSteps ? ' all' : ''}"><h2>Le chemin</h2><ol>${g.P.map(step).join('')}<li class="${nx ? '' : 'near'}"><button class="vstep ${per ? 'ok' : !nx ? 'cur' : ''}" data-act="${per ? 'vsheet' : 'vexam'}"><span class="vn">${per ? ICO.ok : '★'}</span><span class="vl"><b>${GOAL_T[s.goal]}</b><span>${per ? 'Obtenu, voir la fiche de session' : `${V.EXAM[s.goal].n} décisions, ${V.EXAM[s.goal].need} justes`}</span></span>${ICO.go}</button></li></ol><button class="btn ghost vall" data-act="vall" aria-expanded="${allSteps}">${allSteps ? 'Réduire' : `Voir les ${g.P.length} étapes`}</button></section>
-      ${X.vx.tiles ? X.vx.tiles(s) : ''}
+      ${begun ? '' : `<section class="vset">${terr}<div><h2>Tu pars de</h2>${seg('vstart', s.start, [['zero', 'Zéro'], ['bases', 'Je connais les bases']], 'Niveau de départ')}<p class="note">${s.start === 'zero' ? 'On commence par les règles.' : 'Trois bonnes réponses suffisent pour passer ce que tu sais déjà.'}</p></div></section>`}
+      ${loop}${X.vx.read ? X.vx.read(s) : ''}
+      <section class="vpanel"><div class="vsegm" role="group" aria-label="Choisir soi-même">${[['chemin', 'Le chemin'], ['lire', 'Lire une table'], ['plus', 'S\'entraîner']].map(([k, l]) => `<button data-act="vpan" data-v="${k}" aria-pressed="${seg3 === k}">${l}</button>`).join('')}</div>${seg3 === 'lire' ? X.vx.lire(s) : seg3 === 'plus' ? X.vx.tiles(s) : path}</section>
+      ${begun ? `<details class="vterr" id="vterr"${terrO ? ' open' : ''}><summary>Terrain : ${esc(V.ROUTES[s.goal].t)}</summary><section class="vset">${terr}</section></details>` : ''}${begun && X.vx.dev ? X.vx.dev() : ''}
       <details class="vlab"${s.lab ? ' open' : ''} id="vlab"><summary>Tableau de bord complet : plan du jour, révisions, programme, bankroll</summary><div class="vlabin">${s.lab ? old() : ''}</div></details>`;
   }
   const baseJour = VIEWS.jour;
   VIEWS.jour = () => homeHTML(() => { let h = baseJour(); const s = st(); if (s.permis[s.goal] && X.loopCard) h = h.replace(X.loopCard(), ''); return h.replace(/<h1>/g, '<h2 class="h1">').replace(/<\/h1>/g, '</h2>'); });
-  document.addEventListener('toggle', (e) => { if (e.target.id !== 'vlab') return; const s = st(); if (!!s.lab !== e.target.open) { s.lab = e.target.open; save(); render(); } }, true);
+  document.addEventListener('toggle', (e) => { if (e.target.id === 'vterr') terrO = e.target.open; if (e.target.id !== 'vlab') return; const s = st(); if (!!s.lab !== e.target.open) { s.lab = e.target.open; save(); render(); } }, true);
   X.voie = { get ses() { return ses; }, st };
 })();

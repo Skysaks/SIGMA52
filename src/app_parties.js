@@ -31,10 +31,13 @@
   // Import depuis l'accueil (ou l'application Mac) : analyse, puis débrief à l'écran.
   X.importHands = (text, quiet) => { msg = ''; X.partiesOpen = !quiet; X.lastAnText = null; X.runAnalysis(text, 'real'); if (!X.lastAnText) { X.partiesOpen = false; msg = X.getAnErr?.() || 'Aucune main reconnue dans ce fichier. Formats lus : Winamax, PokerStars, GGPoker.'; render(); return false; } busy = true; render(); return true; };
   document.addEventListener('change', async (e) => {
-    const t = e.target; if (!t.matches?.('[data-pimp]') || !t.files?.length) return; const out = []; let bad = 0;
-    for (const f of t.files) { try { if (/\.zip$/i.test(f.name)) for (const x of await HH.unzip(await f.arrayBuffer())) out.push(x.text); else out.push(await f.text()); } catch (er) { bad++; } }
-    if (out.length) X.importHands(out.join('\n\n\n')); else if (bad) { msg = 'Ce fichier ne s\'ouvre pas.'; render(); }
+    const t = e.target; if (t.matches?.('[data-pimp]') && t.files?.length) X.readHands(t.files);
   });
+  X.readHands = async (files) => {
+    const out = []; let bad = 0;
+    for (const f of files) { try { if (/\.zip$/i.test(f.name)) for (const x of await HH.unzip(await f.arrayBuffer())) out.push(x.text); else out.push(await f.text()); } catch (er) { bad++; } }
+    if (out.length) X.importHands(out.join('\n\n\n')); else if (bad) { msg = 'Ce fichier ne s\'ouvre pas.'; render(); }
+  };
 
   // ================= Débrief =================
   const byId = (id) => M.list.find((x) => x.id === id), cardsOf = (x) => `<div class="cards mini">${x.cards.map((c) => X.cardHTML(c, true)).join('')}</div>`, SF = { pre: 'avant le flop', flop: 'au flop', turn: 'au turn', river: 'à la river' };

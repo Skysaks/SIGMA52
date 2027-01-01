@@ -18,7 +18,7 @@ let AXE = null; try { AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js
     };
     await check('accueil'); await need('text=Lire une table', 'section absente');
     // Dans le coup, au clavier : une étape sur six fausse.
-    await p.click('[data-act=lcoup]'); await check('coup, intro'); await p.keyboard.press('Enter'); const seen = {}; let i = 0, tot = 0;
+    await p.click('[data-act=vpan][data-v=lire]'); await p.click('[data-act=lcoup]'); await check('coup, intro'); await p.keyboard.press('Enter'); const seen = {}; let i = 0, tot = 0;
     for (; i < 400; i++) {
       const z = await p.evaluate(() => { const x = window.__S52.voie.ses, l = x.L?.[x.k]; return { ph: x.phase, a: x.a, k: l?.k, ok: l?.ok, n: l?.opts.length }; }); if (z.ph === 'end') break;
       if (z.ph === 'show') { if (!seen.show) { seen.show = 1; await check('coup, cartes montrées'); await need('text=/Il (avait|s.est couché avec) :/', 'cartes non montrées'); } await p.keyboard.press('Enter'); continue; }

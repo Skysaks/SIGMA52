@@ -16,6 +16,7 @@
     act(a, d) { if (a === 'suite') { const n = X.voieNext(); return ACT(n.act); } return ACT(a, d); },
     restore(json) { const j = JSON.parse(json); if (j.app !== 'SIGMA 52' || !j.data) throw new Error('Ce fichier n\'est pas une sauvegarde SIGMA 52.'); for (const [k, v] of Object.entries(j.data)) if (k.startsWith('sigma52.') && typeof v === 'string') localStorage.setItem(k, v); setTimeout(() => location.reload(), 50); return true; },
   };
+  window.S52Mac.fuse = (json) => X.fuseFile(json);
   const ACT = (a, d) => { if (typeof X.ACT[a] !== 'function') return false; X.ACT[a]({ dataset: d || {}, textContent: '' }); return true; };
   addEventListener('load', () => setTimeout(() => { look(); post('ready'); }, 100));
 })();
