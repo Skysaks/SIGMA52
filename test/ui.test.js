@@ -6,14 +6,14 @@ const SHOTS = process.env.SHOTS || '';
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }).catch(() => chromium.launch());
   const errs = [];
   for (const [name, vp, scheme] of [['desk', { width: 1280, height: 900 }, 'light'], ['mob', { width: 390, height: 844 }, 'dark']]) {
-    const p = await b.newPage({ viewport: vp, colorScheme: scheme, acceptDownloads: true });
+    const p = await b.newPage({ viewport: vp, colorScheme: scheme, acceptDownloads: true }); await require('./_aide.js')(p);
     p.on('pageerror', (e) => errs.push(name + ' ' + e.message));
     p.on('console', (m) => m.type() === 'error' && !/fonts\.g|ERR_TUNNEL|ERR_PROXY/.test(m.text()) && errs.push(name + ' console ' + m.text()));
     await p.goto('file://' + path.resolve(__dirname, '../sigma52.html'));
     await p.waitForTimeout(300); await p.evaluate(() => { window.__S52.state.voie.lab = true; window.__S52.Store.save('voie'); window.__S52.render(); });
     const over = async (t) => { const [sw, iw] = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); if (sw > iw + 1) errs.push(`${name} ${t} débordement ${sw}>${iw}`); };
     const shot = async (t) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}-${t}.png`, fullPage: true }); };
-    const tab = async (t) => { await p.evaluate((x) => window.__S52.go(x), t); await p.waitForTimeout(60); };
+    const tab = async (t) => { await p.evaluate((x) => { const X = window.__S52, f = () => { while (X.felt?.el) X.ACT.fclose(); }; f(); X.go(x); f(); }, t); await p.waitForTimeout(60); };
     const has = async (sel) => (await p.locator(sel).count()) > 0;
 
     // Aujourd'hui + programme
@@ -50,11 +50,11 @@ const SHOTS = process.env.SHOTS || '';
 
     // Simulateur : préparation, session de 25 mains avec coach en direct, bilan
     await tab('sim'); await over('sim-prep'); await shot('sim-prep');
-    await p.click('[data-act=prept][data-v="25"]'); await p.click('[data-act=prepo][data-v="iso"]'); await p.click('[data-act=cashstart]');
+    await p.click('[data-act=prept][data-v="25"]'); await p.click('[data-act=prepm][data-v=live]'); await p.click('[data-act=prepo][data-v="iso"]'); await p.click('[data-act=cashstart]');
     let coachSeen = 0, guard = 0;
     while (!(await has('text=Bilan de session')) && guard++ < 400) {
       if (await has('[data-act=hcall]')) {
-        if (await has('.coach')) coachSeen++;
+        if (await has('.fcoach')) coachSeen++;
         if (coachSeen === 3) await shot('sim-coach');
         if (guard % 4 === 0 && (await has('[data-act=hraise]'))) await p.locator('[data-act=hraise]').first().click(); else await p.click('[data-act=hcall]');
       } else if (await has('[data-act=cashnext]')) { await over('sim-debrief'); await p.click('[data-act=cashnext]'); }
@@ -257,7 +257,7 @@ const SHOTS = process.env.SHOTS || '';
     // Analyse : exemple simulé, rejouer un gros pot
     await tab('analyse'); await p.click('[data-act=ansub][data-s=import]'); await p.click('[data-act=ansample]'); await p.waitForSelector('text=Exemple simulé');
     if (!(await has('text=C-bet flop'))) errs.push(name + ' stat c-bet absente');
-    await p.locator('details summary').first().click().catch(() => {});
+    await p.locator('details:has([data-act=rppot]) > summary').first().click();
     await p.locator('[data-act=rppot]').first().click();
     if (!(await has('[data-act=rpgo]'))) errs.push(name + ' replayer depuis analyse');
     await over('analyse-replay');
@@ -283,7 +283,7 @@ const SHOTS = process.env.SHOTS || '';
     const lg = await p.evaluate(() => JSON.parse(localStorage.getItem('sigma52.progress')).league); if (!(lg.xp > 100)) errs.push(name + ' XP de la ligue ' + lg.xp);
     await tab('sim'); await p.click('[data-act=simsub][data-s=table]'); if (await has('[data-act=cashstop]')) await p.click('[data-act=cashstop]'); if (await has('[data-act=cashnew]')) await p.click('[data-act=cashnew]');
     if (await has('[data-act=prepm][data-v=live]')) { await p.click('[data-act=prepm][data-v=live]'); await p.click('[data-act=cashstart]'); }
-    for (let g2 = 0; g2 < 60 && !(await has('[data-act=rangeadv]')); g2++) { if (await has('[data-act=hcall]')) await p.click('[data-act=hcall]'); else if (await has('[data-act=cashnext]')) await p.click('[data-act=cashnext]'); else break; }
+    for (let g2 = 0; g2 < 60 && !(await has('[data-act=rangeadv]')); g2++) { if (await has('[data-act=hcall]')) await p.click('[data-act=hcall]'); else if (await has('[data-act=cashnext]')) await p.click('[data-act=cashnext]'); else break; if (await has('.fcoach')) await p.click('.fcoach'); }
     if (await has('[data-act=rangeadv]')) { await p.click('[data-act=rangeadv]'); if ((await p.locator('.rc.sv').count()) !== 169) errs.push(name + ' conseiller par main'); await over('conseiller'); await shot('conseiller'); } else errs.push(name + ' conseiller absent');
     await tab('analyse'); await p.click('[data-act=ansub][data-s=import]').catch(() => {}); await p.click('[data-act=ansample]'); await p.waitForTimeout(800);
     if (!(await has('text=Indice de chance')) || !(await has('#evc'))) errs.push(name + ' indice de chance'); await over('chance'); await shot('chance');
@@ -316,7 +316,7 @@ const SHOTS = process.env.SHOTS || '';
     await p.click('[data-act=mxquiz]'); await p.click('[data-act=mxans] >> nth=0'); if (!(await has('text=Score PLO'))) errs.push(name + ' PLO : entraîneur'); await p.locator('[data-act=mxfilter]').first().click(); await over('plo'); await shot('plo');
     await tab('sim'); await p.click('[data-act=simsub][data-s=expresso]'); if (await has('[data-act=xpquit]')) await p.click('[data-act=xpquit]'); if (await has('[data-act=xpnew]')) await p.click('[data-act=xpnew]'); if (!(await has('[data-spn=p1]'))) errs.push(name + ' Spin : simulateur de variance'); if (await has('[data-act=xpstart]')) await p.click('[data-act=xpstart]'); await p.waitForTimeout(150); await over('spin'); await shot('spin');
     await tab('sim'); await p.click('[data-act=simsub][data-s=legends]'); await p.locator('[data-act=lgopen]').first().click(); await p.locator('[data-act=lgans]').first().click(); if (!(await has('text=Le choix réel'))) errs.push(name + ' légendes'); await over('legende'); await shot('legende');
-    await tab('sim'); await p.click('[data-act=simsub][data-s=mtt]'); await p.click('[data-act=mtstart]'); await p.waitForTimeout(150); if (await has('[data-act=mtauto]')) { await p.click('[data-act=mtauto]'); await p.waitForTimeout(800); } else errs.push(name + ' tournoi : pas de jeu auto'); await over('mtt'); await shot('mtt');
+    await tab('sim'); await p.click('[data-act=simsub][data-s=mtt]'); await p.click('[data-act=mtstart]'); await p.waitForTimeout(150); await p.click('button.finfo'); if (await has('[data-act=mtauto]')) { await p.click('[data-act=mtauto]'); await p.waitForTimeout(800); } else errs.push(name + ' tournoi : pas de jeu auto'); await over('mtt'); await shot('mtt');
     await tab('cours'); if (await has('[data-act=closemod]')) await p.click('[data-act=closemod]'); await p.locator('.mod').first().click(); if (!(await has('[data-act=stmodvid]'))) errs.push(name + ' vidéo du module absente'); await p.click('[data-act=closemod]');
     await tab('jour'); await over('jour-fin'); await shot('jour-fin');
     await p.close();

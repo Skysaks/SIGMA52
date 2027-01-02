@@ -84,7 +84,11 @@
     r.f = FS.review(r.f, g, now); r.due = ymdOf(FS.dueAt(r.f, R));
     if (g > 1 && r.f.s > 365) p.review.splice(idx, 1); // mémoire stable sur plus d'un an : l'élément sort de la file
   }
-  const head = (title, lead) => `<section style="display:grid;gap:8px"><h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</section>`;
+  // Une phrase d'accroche ; le reste se déplie.
+  const head = (title, lead) => { const m = /^([\s\S]{20,}?[.!?])\s+(?=[A-ZÉÈÀÔ«])([\s\S]+)$/.exec(lead || ''); return `<section class="vhead"><h1>${title}</h1>${lead ? `<p class="lead">${m ? m[1] : lead}</p>${m ? `<details class="hmore"><summary>En savoir plus</summary><p>${m[2]}</p></details>` : ''}` : ''}</section>`; };
+  // Réglages repliés : on voit ce qui est choisi, on ouvre seulement pour changer. L'état ouvert survit au rendu.
+  const folds = {}; const fold = (id, label, now, html) => `<details class="fold" data-fold="${id}"${folds[id] ? ' open' : ''}><summary><b>${label}</b><span>${now}</span></summary><div class="foldin">${html}</div></details>`;
+  document.addEventListener('toggle', (e) => { const k = e.target.dataset?.fold; if (k) folds[k] = e.target.open; }, true);
   // Couleur de chaleur pour les grilles (fréquence 0..1) : du fond vers le bordeaux.
   const heat = (f) => (f <= 0.001 ? '' : `style="background:color-mix(in srgb, var(--accent) ${Math.round(25 + 75 * f)}%, var(--sunk));color:${f >= 0.5 ? 'var(--accent-ink)' : 'var(--ink)'}"`);
   function grid169(cellFn) {
@@ -203,6 +207,7 @@
     }
     Store.save('progress'); render();
   }
+  const resumeCard = () => { const m = K.MODULES.find((x) => state.progress.read?.[x.id] && !mastered(x)) || K.MODULES.find((x) => !mastered(x)); return m ? `<section class="panel next"><div><h2>${esc(m.title)}</h2><p>${esc(m.goals[0])}</p></div><button class="btn primary xl" data-act="openmod" data-id="${m.id}">${state.progress.read?.[m.id] ? 'Reprendre' : 'Commencer'}, ${m.minutes} min</button></section>` : ''; };
   VIEWS.cours = () => {
     if (openMod) {
       const m = K.MODULES.find((x) => x.id === openMod), i = K.MODULES.indexOf(m), nxt = K.MODULES[i + 1], L = K.LEVELS[m.level - 1];
@@ -233,9 +238,9 @@
     const total = K.MODULES.length, nM = K.MODULES.filter(mastered).length;
     const hrs = (ms) => Math.round(ms.reduce((a, m) => a + K.learn(m).total, 0) / 60), totH = hrs(K.MODULES), readH = Math.round(K.MODULES.reduce((a, m) => a + m.minutes, 0) / 60);
     return head('Cours', `De débutant à professionnel, en ${K.LEVELS.length} niveaux et ${total} modules. Chaque module : objectifs, cours, exemples et exercices corrigés, erreurs fréquentes, points à retenir, quiz noté, entraînement ciblé et révisions espacées. Un module est maîtrisé à 80 % au quiz.`) +
-      `<div class="warnbox"><strong>Combien de temps, vraiment ?</strong> La lecture ne fait que ${readH} heures ; l'apprentissage complet en demande environ <strong>${totH} heures</strong> (exercices, entraînement, révisions, pratique), soit environ ${Math.round((totH * 60) / 45 / 30)} mois à 45 minutes par jour. S'y ajoute le jeu réel, qui ne se compresse pas : il faut des dizaines de milliers de mains pour mesurer un winrate (≈ 100 heures en ligne à 4 tables pour 30 000 mains, dix fois plus en live), d'où un horizon réaliste de 6 à 12 mois pour devenir un gagnant solide en petites limites. Les parcours de l'onglet Parcours donnent le chemin le plus court vers ton objectif.</div>` +
-      `<div class="stats"><div class="stat hero"><span>Modules maîtrisés</span><b>${nM}/${total}</b><span>quiz réussis à 80 % ou plus</span></div>${K.LEVELS.map((L) => { const ms = K.MODULES.filter((m) => m.level === L.n); return `<div class="stat"><span>Niveau ${L.n} · ${L.title}</span><b>${ms.filter(mastered).length}/${ms.length}</b><span>≈ ${hrs(ms)} h d'apprentissage</span></div>`; }).join('')}</div>
-      ${K.LEVELS.map((L) => `<section style="display:grid;gap:8px"><div><span class="eyebrow">Niveau ${L.n}</span><h2>${L.title} · ${L.sub}</h2></div><div class="modlist">${K.MODULES.filter((m) => m.level === L.n).map((m) => { const sc = quizScore(m.id), i = K.MODULES.indexOf(m); return `<button class="mod${mastered(m) ? ' done' : ''}" data-act="openmod" data-id="${m.id}"><span class="n">${mastered(m) ? '✓' : String(i + 1).padStart(2, '0')}</span><span><h3>${esc(m.title)}</h3><span class="note">${m.sections.map((x) => x[0]).join(' · ')}</span></span><span class="note mono" style="text-align:right">${(() => { const t = K.learn(m).total; return t >= 60 ? Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0') : t + ' min'; })()}${sc !== undefined ? '<br>quiz ' + pct(sc) : ''}</span></button>`; }).join('')}</div></section>`).join('')}
+      resumeCard() + `<!--carte--><details class="fold"><summary><b>Combien de temps, vraiment ?</b><span>environ ${totH} heures</span></summary><div class="foldin"><p>La lecture ne fait que ${readH} heures ; l'apprentissage complet en demande environ <strong>${totH} heures</strong> (exercices, entraînement, révisions, pratique), soit environ ${Math.round((totH * 60) / 45 / 30)} mois à 45 minutes par jour. S'y ajoute le jeu réel, qui ne se compresse pas : il faut des dizaines de milliers de mains pour mesurer un winrate (≈ 100 heures en ligne à 4 tables pour 30 000 mains, dix fois plus en live), d'où un horizon réaliste de 6 à 12 mois pour devenir un gagnant solide en petites limites. Les parcours de l'onglet Parcours donnent le chemin le plus court vers ton objectif.</p></div></details>` +
+      `<div class="stats" hidden><div class="stat hero"><span>Modules maîtrisés</span><b>${nM}/${total}</b><span>quiz réussis à 80 % ou plus</span></div>${K.LEVELS.map((L) => { const ms = K.MODULES.filter((m) => m.level === L.n); return `<div class="stat"><span>Niveau ${L.n} · ${L.title}</span><b>${ms.filter(mastered).length}/${ms.length}</b><span>≈ ${hrs(ms)} h d'apprentissage</span></div>`; }).join('')}</div>
+      <h2>Par niveau</h2>${K.LEVELS.map((L) => { const ms = K.MODULES.filter((m) => m.level === L.n); return `<details class="fold lvl" data-fold="niv${L.n}"${folds['niv' + L.n] ? ' open' : ''}><summary><b>${L.n}. ${L.title}</b><span>${ms.filter(mastered).length} sur ${ms.length}, environ ${hrs(ms)} h</span></summary><div class="modlist foldin">${K.MODULES.filter((m) => m.level === L.n).map((m) => { const sc = quizScore(m.id), i = K.MODULES.indexOf(m); return `<button class="mod${mastered(m) ? ' done' : ''}" data-act="openmod" data-id="${m.id}"><span class="n">${mastered(m) ? '✓' : String(i + 1).padStart(2, '0')}</span><span><h3>${esc(m.title)}</h3><span class="note">${m.sections.map((x) => x[0]).join(' · ')}</span></span><span class="note mono" style="text-align:right">${(() => { const t = K.learn(m).total; return t >= 60 ? Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0') : t + ' min'; })()}${sc !== undefined ? '<br>quiz ' + pct(sc) : ''}</span></button>`; }).join('')}</div></details>`; }).join('')}
       <section class="panel"><div class="row" style="justify-content:space-between"><h2>Lexique</h2><button class="btn small" data-act="gloss">${showGloss ? 'Masquer' : 'Afficher les ' + K.GLOSSARY.length + ' termes'}</button></div>
         ${showGloss ? `<div class="tw"><table class="t"><tbody>${K.GLOSSARY.map(([w, d]) => `<tr><td style="min-width:120px"><strong>${esc(w)}</strong></td><td>${esc(d)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Les termes des tables et des contenus de poker, en français et en anglais.</p>'}</section>`;
   };
@@ -289,6 +294,7 @@
   }
   function answerFinal(i) { const keep = train().explain; train().explain = false; try { answer(i); } finally { train().explain = keep; } }
   window.__S52_spot = { reviewGrade, start: (mode) => { spotMode = mode; daily = false; spot = null; }, get spot() { return spot; } };
+  const trainRow = () => `<div class="row"><span class="note">Entraînement :</span><button class="chip" aria-pressed="${train().conf}" data-act="trconf">Confiance avant de répondre</button>${[[0, 'Sans chrono'], [15, 'Chrono 15 s'], [8, 'Chrono 8 s']].map(([v, l]) => `<button class="chip" aria-pressed="${+train().timer === v}" data-act="trtimer" data-v="${v}">${l}</button>`).join('')}<button class="chip" aria-pressed="${train().explain}" data-act="trexpl">Expliquer avant la correction</button>${train().explain ? `<button class="chip" aria-pressed="${!!train().claude}" data-act="trclaude" title="Chaque relecture consomme un message de ton quota Claude">Relecture par Claude (utilise ton quota)</button>` : ''}</div>`;
   VIEWS.spots = () => {
     if (!spot) newSpot();
     const cats = [...new Set(K.SITUATIONS.map((s) => s.cat))], ok = answered !== null && spot.ok === answered;
@@ -302,13 +308,12 @@
       else if (spot.ev.call !== undefined) evLine = `<span class="pill ${spot.ev.call >= 0 ? 'good' : 'bad'}">EV du call : ${spot.ev.call >= 0 ? '+' : '−'}${fr(Math.abs(spot.ev.call))} €</span>`;
     }
     return head('Spots', 'Une décision, une correction immédiate, chiffrée en EV quand c\'est calculable. Touches 1 à 4 pour répondre, Entrée pour la suite.') +
-      `<div class="row" role="group" aria-label="Type de spot">${[['mix', 'Mix'], ...Object.entries(S.TYPES)].map(([k, l]) => `<button class="chip" aria-pressed="${spotMode === k}" data-act="mode" data-mode="${k}">${l}</button>`).join('')}
-        <button class="chip" aria-pressed="${spotMode === 'review'}" data-act="mode" data-mode="review" ${due ? '' : 'disabled'}>Révisions (${due})</button></div>
+      fold('spots', 'Exercice', `${spotMode === 'mix' ? 'Mélange' : spotMode === 'review' ? 'Révisions' : esc(S.TYPES[spotMode] || spotMode)}${+train().timer ? `, ${train().timer} s` : ''}${due && spotMode !== 'review' ? `, ${due} à revoir` : ''}`, `<div class="row" role="group" aria-label="Type de spot">${[['mix', 'Mix'], ...Object.entries(S.TYPES)].map(([k, l]) => `<button class="chip" aria-pressed="${spotMode === k}" data-act="mode" data-mode="${k}">${l}</button>`).join('')}
+        <button class="chip" aria-pressed="${spotMode === 'review'}" data-act="mode" data-mode="review" ${due ? '' : 'disabled'}>Révisions (${due})</button></div>${trainRow()}`) + `
       ${spotMode === 'situations' ? `<label class="f" style="max-width:260px">Catégorie<select id="sitcat"><option value="">Toutes</option>${cats.map((c) => `<option ${c === sitCat ? 'selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}
       ${daily ? `<div class="row"><span class="pill acc">Entraînement du jour · ${d.date === today() ? d.done : 0}/10</span></div>` : ''}
       ${reviewItem ? `<div class="row"><span class="pill acc">Révision${reviewItem.f ? ` · mémoire stable ${fr(reviewItem.f.s, reviewItem.f.s < 10 ? 1 : 0)} j` : reviewItem.iv ? ` · intervalle ${reviewItem.iv} j` : ''}</span></div>` : ''}
       ${window.__S52.planBanner ? window.__S52.planBanner(spotMode) : ''}
-      <div class="row"><span class="note">Entraînement :</span><button class="chip" aria-pressed="${train().conf}" data-act="trconf">Confiance avant de répondre</button>${[[0, 'Sans chrono'], [15, 'Chrono 15 s'], [8, 'Chrono 8 s']].map(([v, l]) => `<button class="chip" aria-pressed="${+train().timer === v}" data-act="trtimer" data-v="${v}">${l}</button>`).join('')}<button class="chip" aria-pressed="${train().explain}" data-act="trexpl">Expliquer avant la correction</button>${train().explain ? `<button class="chip" aria-pressed="${!!train().claude}" data-act="trclaude" title="Chaque relecture consomme un message de ton quota Claude">Relecture par Claude (utilise ton quota)</button>` : ''}</div>
       <section class="panel"><div class="row" style="justify-content:space-between"><span class="eyebrow">${esc(spot.title)}</span><span class="note mono">${st.n ? pct(st.ok / st.n) + ' sur ' + st.n : 'premier essai'} · série ${state.progress.streak}</span></div>
         <p style="font-size:17px">${spot.prompt}</p>${visual}
         ${+train().timer && answered === null && explChoice === null ? `<div class="row"><span class="pill bad mono" id="sptimer">${Math.max(0, Math.ceil((tEnd - Date.now()) / 1000))} s</span><span class="note">Temps écoulé = réponse fausse, comme à la table.</span></div>` : ''}
@@ -332,7 +337,7 @@
   function toolNav() {
     const name = Object.fromEntries(TOOLS), seen = new Set(TOOLGROUPS.flatMap((g) => g[1]));
     const groups = TOOLGROUPS.map(([l, ks]) => [l, ks.filter((k) => name[k])]).concat([['Autres', TOOLS.map(([k]) => k).filter((k) => !seen.has(k))]]).filter((g) => g[1].length);
-    return `<div class="toolnav">${groups.map(([l, ks]) => `<div class="tg"><span class="eyebrow">${l}</span><div class="row">${ks.map((k) => `<button class="chip" aria-pressed="${tool === k}" data-act="tool" data-t="${k}">${name[k]}</button>`).join('')}</div></div>`).join('')}</div>`;
+    return fold('outils', 'Outil', esc(name[tool] || ''), `<div class="toolnav">${groups.map(([l, ks]) => `<div class="tg"><span class="eyebrow">${l}</span><div class="row">${ks.map((k) => `<button class="chip" aria-pressed="${tool === k}" data-act="tool" data-t="${k}">${name[k]}</button>`).join('')}</div></div>`).join('')}</div>`);
   }
 
   // Équité
@@ -526,11 +531,9 @@
     }
     const known = Object.entries(state.notes.opponents).filter(([, o]) => o.hands >= 15).sort((a, b) => b[1].hands - a[1].hands).slice(0, 30);
     return head('Analyse de tes mains', 'Après la session, colle tes historiques Winamax, PokerStars ou GGPoker : résultat, chance aux all-in, fuites préflop, profil de chaque adversaire. Uniquement tes propres mains : analyser des mains achetées ou partagées est interdit par les rooms.') +
-      `<section class="panel"><label class="f">Historiques (texte brut)<textarea id="antext" class="f mono" rows="7" style="font-size:12px" placeholder="Winamax Poker - CashGame - HandId: #…">${esc(anText)}</textarea></label>
-        <div class="row"><button class="btn primary" data-act="analyze">Analyser</button><label class="btn" for="anfile">Charger des fichiers .txt ou .zip</label><input type="file" id="anfile" accept=".txt,.zip,text/plain,application/zip" multiple hidden>
-        <button class="btn" data-act="ansample">Exemple : 300 mains simulées</button></div>
-        <p class="note">Winamax enregistre tes historiques dans le dossier « history » de son répertoire d'installation. GGPoker : télécharge tes mains depuis PokerCraft et charge l'archive .zip telle quelle (le héros s'appelle « Hero », les adversaires sont anonymisés, le run it twice est reconnu) ; ajoute les résumés de tournoi (second bouton Download de PokerCraft, ou fichiers « summary » de Winamax) : ils sont lus pour ton Journal. Parseur testé sur des historiques Winamax réels, sur le format GGPoker et sur la table d'entraînement. Si un fichier récent ne passe pas, envoie-moi une main d'exemple : le parseur s'ajuste.</p>
-        ${anErr ? `<p class="pill bad" style="white-space:normal">${esc(anErr)}</p>` : ''}</section>${sumHTML()}${res}
+      `<section class="panel androp"><div><h2>Dépose tes mains</h2><p>Un fichier .txt ou .zip de Winamax, PokerStars ou GGPoker, glissé n'importe où dans la fenêtre.</p></div><div class="row"><label class="btn primary xl" for="anfile">Choisir un fichier</label><button class="btn xl" data-act="ansample">Voir un exemple</button></div><input type="file" id="anfile" accept=".txt,.zip,text/plain,application/zip" multiple hidden>${anErr ? `<p class="pill bad" style="white-space:normal">${esc(anErr)}</p>` : ''}</section>${fold('antxt', 'Coller du texte', anText ? 'historique collé' : 'ou trouver le dossier de ta room', `<label class="f">Historiques (texte brut)<textarea id="antext" class="f mono" rows="7" style="font-size:12px" placeholder="Winamax Poker - CashGame - HandId: #…">${esc(anText)}</textarea></label>
+        <div class="row"><button class="btn primary" data-act="analyze">Analyser</button></div>
+        <p class="note">Winamax enregistre tes historiques dans le dossier « history » de son répertoire d'installation. GGPoker : télécharge tes mains depuis PokerCraft et charge l'archive .zip telle quelle (le héros s'appelle « Hero », les adversaires sont anonymisés, le run it twice est reconnu) ; ajoute les résumés de tournoi (second bouton Download de PokerCraft, ou fichiers « summary » de Winamax) : ils sont lus pour ton Journal. Parseur testé sur des historiques Winamax réels, sur le format GGPoker et sur la table d'entraînement. Si un fichier récent ne passe pas, garde une main d'exemple : le parseur s'ajuste.</p>`)}${sumHTML()}${res}
       ${known.length ? `<section class="panel"><h2>Fiches adversaires cumulées</h2><div class="tw"><table class="t"><thead><tr><th>Joueur</th><th class="n">Mains</th><th class="n">VPIP</th><th class="n">PFR</th><th>Profil</th></tr></thead><tbody>${known.map(([n, o]) => `<tr><td>${esc(n)}</td><td class="n">${o.hands}</td><td class="n">${rate(o.vpip, o.hands)}</td><td class="n">${rate(o.pfr, o.hands)}</td><td>${HH.profileOf(o).label}</td></tr>`).join('')}</tbody></table></div><p class="note">Cumul de tous tes imports. Relis-les avant une session, jamais pendant.</p></section>` : ''}`;
   };
 
@@ -776,7 +779,7 @@
   window.__S52 = {
     E, C, K, S, SV, B, HH, TS, $, esc, fr, eur, sgn, pct, today, addDays, rand, state, Store, render, go, head, heat, grid169,
     cardHTML, cardName, backHTML, cardsHTML, mastery, drawLines, journalStats, maxStake, bbOf, getAnRes: () => anRes, VIEWS, AFTER, TOOLVIEWS, TOOLS, ACT, ONCHANGE, ONINPUT, ONKEY, LINEUPS, runAnalysis,
-    getTab: () => tab, TABS, GROUPS, groupOf, ICON, setTool: (k) => { tool = k; }, setOpenMod: (id) => { openMod = id; qAns = {}; }, setSpotMode: (m) => { spotMode = m; daily = false; spot = null; },
+    fold, getTab: () => tab, TABS, GROUPS, groupOf, ICON, setTool: (k) => { tool = k; }, setOpenMod: (id) => { openMod = id; qAns = {}; }, setSpotMode: (m) => { spotMode = m; daily = false; spot = null; },
     start() { render(); Store.init().then(render); },
   };
 })();

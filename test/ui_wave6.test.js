@@ -17,7 +17,7 @@ const NEW = ['rapide', 'selection', 'squeeze', 'realisation', 'caller_ip', 'mult
 
     // Carte 360 : tous les modules classés, chaque domaine s'ouvre.
     await tab('cours');
-    if (!(await has('text=Tout le poker, domaine par domaine'))) errs.push(name + ' carte 360 absente');
+    if (!(await has('h2:has-text("Par domaine")'))) errs.push(name + ' carte 360 absente');
     if (await has('.d360h:has-text("Autres")')) errs.push(name + ' carte 360 : modules non classés');
     const nd = await p.locator('[data-act=c360]').count(); if (nd !== 11) errs.push(name + ' carte 360 : ' + nd + ' domaines');
     let chips = 0;

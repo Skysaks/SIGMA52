@@ -138,6 +138,7 @@ src/variants.js   Short Deck, Omaha 4 et 5 cartes, Hi-Lo : évaluateurs et équi
 src/voie.js       Voie rapide (compétences, exercices, maîtrise, permis) ; src/app_voie.js interface ; src/voie.css style v29 ; src/playbook.js méthode SIGMA et erreurs mesurées ; src/fishradar.js radar à fish ; src/pushfold.js tapis ou couché à N joueurs
 src/voie2.js      terrains et niveaux v30, exercices tirés des solutions préflop et flop, session blanche, tirage adaptatif ; src/app_voie2.js modes d'entraînement ; src/spin_data.js, src/lobby_data.js données (tools/build_spin.js, tools/build_lobby.js)
 src/lire.js       motifs, habitudes, range déduite, séquençage ; src/app_lire.js interface ; src/habits_data.js données (tools/build_habits.js run puis merge)
+src/app_table.js  la table plein écran (enregistreur d'actions, lecture animée, commandes, sons) ; src/app_cartes.js choisir des cartes ; src/niveau.js et src/app_niveau.js ton niveau ; src/niveau_data.js mesures (tools/build_niveau.js)
 src/app_jour.js   séance du jour, décliner un coup, onglets de l'accueil, appareils réunis ; src/declin.js variantes d'un coup et règle par famille ; src/fusion.js fusion de deux sauvegardes
 src/recit.js      une phrase en français devient une main ; src/etsi.js la même situation rejouée 600 fois ; src/app_seance.js avant, après, récits, mes mains
 src/parties.js    vraies mains rejouées, écarts à la méthode, adversaires imités ; src/app_parties.js interface
@@ -189,8 +190,10 @@ NODE_PATH=$(npm root -g) node test/ui_wave6.test.js   # vague 6 : Carte 360 du C
 NODE_PATH=$(npm root -g) node test/ui_wave7.test.js   # vague 7 : 9 modules v22, Cartes du turn, Dessine la range, Re-entry
 NODE_PATH=$(npm root -g) node test/ui_wave8.test.js   # vague 8 : situations étendues du Solveur (4-bet, profondeurs, tournoi)
 node test/voie.test.js              # Voie rapide : évaluateur contre un évaluateur naïf, push/fold à N joueurs, méthode, radar, maîtrise, permis
+node test/niveau.test.js            # ton niveau : bornes, monotonie, coûts contre incertitude, vérification sur des joueurs jamais vus
 node test/declin.test.js            # variantes : mêmes mises, mêmes tapis ; règle par famille ; fusion sans perte ni double compte
 node test/recit.test.js             # récits libres, aller-retour de 1 200 mains, texte au hasard, « Et si ? »
+NODE_PATH=$(npm root -g) node test/ui_wave16.test.js  # vague 16 : table plein écran, choisir des cartes, niveau, écrans repliés
 NODE_PATH=$(npm root -g) node test/ui_wave15.test.js  # vague 15 : séance du jour, décliner, onglets, appareils réunis, dépôt de fichier
 NODE_PATH=$(npm root -g) node test/ui_wave14.test.js  # vague 14 : avant, après, raconter une main, mes mains, « Et si ? »
 node test/parties.test.js           # vraies mains : reconstruction au centime, écarts, adversaires imités, doublons
@@ -226,6 +229,7 @@ node tools/compare_texassolver.js <console_solver> /tmp/ts   # validation extern
 - Parseur : sur des historiques Winamax réels, la somme des gains de tous les joueurs égale moins le rake.
 - Voie rapide : 100 000 mains simulées par erreur, mêmes cartes pour toutes les variantes, prélèvement de 6 % compté. Miser petit avec ses bonnes mains coûte 47 bb/100, checker une top paire 36, ne pas savoir qui est le fish 17, payer avec n'importe quelle paire 17. Même joueur, même méthode : +1 bb/100 sans fish à la table (marge ± 5), +21 avec un fish à gauche, +29 avec un fish à droite, +66 avec deux. Tournois de 100 joueurs (1 500 parties) : +32 % de la mise, −29 % sans pousser son tapis court (marge ± 22 et ± 13 points). **Limite** : les robots paient trop après le flop, ce qui masque le coût de jouer trop de mains ; ces chiffres classent les erreurs, ils ne prédisent pas un gain réel.
 - Raconter une main : 1 200 mains simulées sur 1 200 relues à l'identique après passage par le texte ; 19 récits libres vérifiés à la main. **Limite** : ces récits ont servi à régler le lexique, une tournure nouvelle peut échapper ; l'aperçu montre toujours ce qui a été compris.
+- Ton niveau : modèle additif sur cinq compétences, ajusté sur 693 joueurs simulés de 3 000 mains chacun. Un modèle avec interactions ne prédit pas mieux hors échantillon. Vérifié sur trois joueurs jamais vus (75, 20 et −41 bb/100 pour des niveaux 90, 50 et 0). **Limite** : des robots, pas des humains ; « jouer trop de mains » en est exclu, car ces robots paient tant que l'erreur ne s'y voit pas.
 - « Décliner ce coup » : 20 à 260 variantes par situation, toutes vérifiées à mises, tapis et rue identiques. **Limite** : la règle est celle de la méthode SIGMA, pas d'un solveur ; le tableau change d'une variante à l'autre, et un coup très inhabituel peut ne pas se décliner.
 - Fusion d'appareils : si tu t'entraînes au même exercice sur deux appareils sans les réunir, le compteur le plus long est gardé, les deux ne s'additionnent pas.
 - « Et si ? » : d'accord avec la méthode 78 fois sur 100 (297 décisions, 250 tirages). Quand elle diverge, c'est presque toujours pour miser plus souvent contre nos robots passifs. **Limite** : elle décrit nos robots, pas tes adversaires ; un seul adversaire, après le flop.

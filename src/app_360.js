@@ -30,8 +30,7 @@
       return `<div class="d360"><button class="d360h" data-act="c360" data-k="${d.k}" aria-expanded="${open === d.k}"><span>${esc(d.t)}</span><span class="meter" aria-hidden="true"><i style="width:${Math.round(r * 100)}%"></i></span><span class="mono note">${done}/${ms.length}</span></button>${body}</div>`;
     }).join('');
     const tot = K.MODULES.length, done = K.MODULES.filter((m) => mastered(m.id)).length;
-    return `<section class="panel"><span class="eyebrow">Carte 360 · ${done}/${tot} modules maîtrisés</span><h2>Tout le poker, domaine par domaine</h2>
-      <p class="note">Onze domaines couvrent l'ensemble du jeu, du cadre légal au métier. Ouvre un domaine pour voir ses modules (✓ = quiz réussi à 80 %) et les entraînements qui le travaillent. Le domaine le moins avancé est souvent le plus rentable à travailler.</p>
+    return `<section class="panel"><h2>Par domaine</h2><p class="note">${done} modules maîtrisés sur ${tot}. Un module est maîtrisé quand son quiz est réussi à 80 %.</p>
       <div class="l360">${rows}</div></section>`;
   }
   ACT.c360 = (t) => { open = open === t.dataset.k ? null : t.dataset.k; X.render(); };
@@ -46,7 +45,7 @@
   VIEWS.cours = () => {
     const html = base();
     if (html.indexOf('data-act="closemod"') >= 0 || html.indexOf('data-act="srs') >= 0 && html.indexOf('class="mod') < 0) return html;
-    const at = html.indexOf('<div class="warnbox"><strong>Combien de temps');
+    const at = html.indexOf('<!--carte-->');
     return at >= 0 ? html.slice(0, at) + mapHTML() + html.slice(at) : html + mapHTML();
   };
   X.map360HTML = mapHTML;

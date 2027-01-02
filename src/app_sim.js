@@ -25,22 +25,25 @@
   let sub = 'table';
   const SUBS = [['table', 'Table cash + coach'], ['practice', 'Mains notées (EV)'], ['guided', 'Mains guidées'], ['legends', 'Mains de légende'], ['expresso', 'Expresso et Spin'], ['mtt', 'Tournoi 100 joueurs']];
   VIEWS.sim = () => head('Simulateur', 'S\'entraîner en conditions de jeu, avec un coach qui explique chaque décision. C\'est un simulateur : l\'aide y est permise. En room, rien de tout ça n\'est autorisé.') +
-    `<div class="subtabs" role="group" aria-label="Sections">${SUBS.map(([k, l]) => `<button class="chip" aria-pressed="${sub === k}" data-act="simsub" data-s="${k}">${l}</button>`).join('')}</div>` + SIMVIEWS[sub]();
+    `<div class="subtabs" role="group" aria-label="Sections">${SUBS.map(([k, l]) => `<button class="chip" aria-pressed="${sub === k}" data-act="simsub" data-s="${k}">${l}</button>`).join('')}</div>` + (running() ? resumeHTML(cur()) : SIMVIEWS[sub]());
+  // Partie en cours : elle se joue sur la table plein écran (app_table.js) ; ici, seulement de quoi la reprendre ou l'arrêter.
+  const isOver = (g) => (g.kind === 'mtt' ? g.game.over : g.kind === 'xp' ? g.tb.over : sessionDone());
+  const running = () => { const g = ['table', 'expresso', 'mtt'].includes(sub) ? cur() : null; return g?.tb?.fr && X.felt && !(isOver(g) && g.shut); };
+  const resumeHTML = (g) => { const h = X.simx.head(g); return `<section class="panel fres"><h2>Partie en pause</h2><p>${h.t}${h.s ? ', ' + h.s : ''}.</p><div class="row"><button class="btn primary xl" data-act="fopen">Reprendre</button><button class="btn xl" data-act="${{ mtt: 'mtquit', xp: 'xpquit' }[g.kind] || 'cashstop'}">Terminer</button></div></section>`; };
   ACT.simsub = (t) => { sub = t.dataset.s; render(); };
   const SIMVIEWS = {};
   SIMVIEWS.practice = () => (X.practiceHTML ? X.practiceHTML() : '');
   SIMVIEWS.legends = () => (X.legendsHTML ? X.legendsHTML() : '');
   // ---- Tournoi de 100 joueurs ----
-  let mt = null; const mprep = { mix: 'standard', mode: 'live' };
+  let mt = null; const mprep = { mix: 'standard', mode: 'errors' };
   SIMVIEWS.mtt = () => {
     const MT = window.MTT, R = state.progress.mtt;
     const rec = R ? `<div class="stats"><div class="stat hero"><span>Tournois joués</span><b>${R.games}</b><span>${R.itm} dans l'argent · ${R.wins} victoire${R.wins > 1 ? 's' : ''}</span></div><div class="stat"><span>Gains simulés</span><b>${fr(R.prizes, 0)} €</b><span>pour ${fr(R.games * 10, 0)} € de buy-ins · ROI ${R.games ? pct(R.prizes / (R.games * 10) - 1, 0) : '—'}</span></div><div class="stat"><span>Meilleure place</span><b>${R.best ?? '—'}</b><span>sur 100</span></div></div>` : '';
-    if (!mt) return `<section class="panel"><span class="eyebrow">Tournoi simulé · 100 joueurs · buy-in 10 € · 15 places payées</span><h2>Du début à la table finale, en accéléré</h2>
-      <p class="note">Tu joues ta table main par main ; les 16 autres tables avancent en même temps (modèle statistique : vols de blindes et tapis de plus en plus fréquents quand les tapis raccourcissent). Les places libres de ta table sont reprises par des joueurs du field, avec leur tapis. 10 000 jetons, niveau toutes les 8 mains de ta table, ${MT.LEVELS.length} niveaux de 50/100 à 50 000/100 000.</p>
-      <div class="row"><span class="note">Field :</span>${[['standard', 'Standard'], ['fish', 'Beaucoup de joueurs loisir'], ['regs', 'Beaucoup de réguliers']].map(([k, l]) => `<button class="chip" aria-pressed="${mprep.mix === k}" data-act="mtmix" data-v="${k}">${l}</button>`).join('')}</div>
-      <div class="row"><span class="note">Coach :</span>${[['live', 'En direct'], ['exam', 'Examen'], ['free', 'Sans aide']].map(([k, l]) => `<button class="chip" aria-pressed="${mprep.mode === k}" data-act="mtmode" data-v="${k}">${l}</button>`).join('')}</div>
+    if (!mt) return `<section class="splay"><h2>100 joueurs, 10 € l'entrée, 15 places payées</h2><div class="row"><button class="btn primary xl wide" data-act="mtstart">Jouer</button><button class="btn xl ghost" data-act="openmod" data-id="icm">Lire : ICM et bulle</button></div>
+      ${X.fold('mtprep', 'Réglages', `${{ standard: 'joueurs variés', fish: 'beaucoup de joueurs loisir', regs: 'beaucoup de réguliers' }[mprep.mix]}, ${{ live: 'conseil avant chaque décision', errors: 'corrigé quand tu te trompes', exam: 'corrigé après la main', free: 'sans aide' }[mprep.mode]}`, `<div class="row"><span class="note">Joueurs :</span>${[['standard', 'Standard'], ['fish', 'Beaucoup de joueurs loisir'], ['regs', 'Beaucoup de réguliers']].map(([k, l]) => `<button class="chip" aria-pressed="${mprep.mix === k}" data-act="mtmix" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="row"><span class="note">Coach :</span>${[['errors', 'Quand tu te trompes'], ['live', 'Avant chaque décision'], ['exam', 'Après la main'], ['free', 'Sans aide']].map(([k, l]) => `<button class="chip" aria-pressed="${mprep.mode === k}" data-act="mtmode" data-v="${k}">${l}</button>`).join('')}</div>
       <p class="note">Gains : ${MT.PAYOUTS.slice(0, 6).map((x, i) => `${i === 0 ? '1er' : i + 1 + 'e'} ${fr(x * 10, 0)} €`).join(' · ')} · 7e à 9e 42 € · 10e à 12e 32 € · 13e à 15e 15 €.</p>
-      <div class="row"><button class="btn primary" data-act="mtstart">Lancer le tournoi</button><button class="btn small" data-act="openmod" data-id="icm">Module ICM et bulle</button></div></section>${rec}`;
+      <p class="note">Tu joues ta table main par main ; les 16 autres tables avancent en même temps (modèle statistique : vols de blindes et tapis de plus en plus fréquents quand les tapis raccourcissent). Les places libres de ta table sont reprises par des joueurs du field, avec leur tapis. 10 000 jetons, niveau toutes les 8 mains de ta table, ${MT.LEVELS.length} niveaux de 50/100 à 50 000/100 000.</p>`)}</section>${rec}`;
     const g = mt, t = g.tb, G = g.game, st = G.status(), L = !t.done && t.toAct === 0 && !t.players[0].out ? t.legal() : null, handDec = g.decisions.filter((d) => d.hand === t.handNo);
     const nextPay = st.left > MT.PAYOUTS.length ? `bulle à ${MT.PAYOUTS.length + 1} joueurs` : st.left > 1 ? `prochain palier : ${fr(MT.prizeOf(G.F, st.left - 1) , 0)} € à la ${st.left - 1}e place` : '';
     let out = `<div class="stats"><div class="stat hero"><span>Joueurs restants</span><b>${st.left}/100</b><span>${nextPay}</span></div>
@@ -58,7 +61,7 @@
   };
   ACT.mtmix = (t) => { mprep.mix = t.dataset.v; render(); };
   ACT.mtmode = (t) => { mprep.mode = t.dataset.v; render(); };
-  ACT.mtstart = () => { const game = window.MTT.createGame(TS, { mix: mprep.mix }); mt = { kind: 'mtt', tb: game.tb, game, mode: mprep.mode, decisions: [], adv: null, objectives: new Set() }; nextHand(mt); };
+  ACT.mtstart = () => { const game = window.MTT.createGame(TS, { mix: mprep.mix }); X.rec?.(game.tb); mt = { kind: 'mtt', tb: game.tb, game, mode: mprep.mode, decisions: [], adv: null, objectives: new Set() }; nextHand(mt); };
   ACT.mtnext = () => { if (mt && !mt.game.over) nextHand(mt); };
   ACT.mtnew = () => { mt = null; render(); };
   ACT.mtquit = () => { mt = null; render(); };
@@ -71,10 +74,35 @@
     }
     render();
   };
+  const pill = (g) => ({ live: 'Coach en direct', errors: 'Coach sur erreur', exam: 'Examen', free: 'Sans aide' })[g.mode];
+  X.simx = {
+    cur: () => (['table', 'expresso', 'mtt'].includes(sub) ? cur() : null), advice: (g) => adviceFor(g), rec: (a, t) => REC_FR(a, t), arm: (g) => { if (g.clock) armClock(g); }, over: (g) => !!isOver(g), next: (g) => ({ mtt: 'mtnext', xp: 'xpnext' })[g.kind] || 'cashnext', key: (g) => { adviceFor(g); return g.adv?.key; },
+    prof: (v) => { if (v !== undefined) showProfiles = v; return showProfiles; },
+    head(g) {
+      const t = g.tb; if (g.kind === 'mtt') { const s = g.game.status(); return { t: `${s.left} joueurs`, s: `${t.sb.toLocaleString('fr-FR')}/${t.bb.toLocaleString('fr-FR')} · ${fr(s.heroS / t.bb, 0)} bb · ${s.rank}e`, info: true }; }
+      if (g.kind === 'xp') return { t: esc(g.name ? g.name.charAt(0).toUpperCase() + g.name.slice(1) : 'Expresso'), s: `blindes ${t.sb}/${t.bb} · main ${t.handNo}`, info: true };
+      const k = t.session.hands + (t.done ? 0 : 1), n = t.session.net; return { t: g.target ? `Main ${Math.min(k, g.target)} sur ${g.target}` : `Main ${k}`, s: (Math.abs(n) < 0.05 ? '0 bb' : `${n > 0 ? '+' : '−'}${fr(Math.abs(n), 1)} bb`) + (t.bomb ? ' · Bomb pot' : t.straddled >= 0 ? ' · straddle' : ''), info: !!g.champ };
+    },
+    info(g) {
+      const t = g.tb; if (g.kind === 'mtt') { const MT = window.MTT, s = g.game.status(); return `<h2>${s.left} joueurs restants</h2><dl class="vdl"><div><dt>Ton tapis</dt><dd>${Math.round(s.heroS).toLocaleString('fr-FR')} (${fr(s.heroS / t.bb, 1)} bb)</dd></div><div><dt>Ton rang</dt><dd>${s.rank} sur ${s.left}</dd></div><div><dt>Tapis moyen</dt><dd>${fr(s.avg / t.bb, 1)} bb</dd></div><div><dt>${s.left > MT.PAYOUTS.length ? 'Bulle' : 'Prochain palier'}</dt><dd>${s.left > MT.PAYOUTS.length ? `à ${MT.PAYOUTS.length + 1} joueurs` : s.left > 1 ? fr(MT.prizeOf(g.game.F, s.left - 1), 0) + ' €' : '—'}</dd></div></dl>${s.bubble ? '<p>Tu es à la bulle : les gros tapis volent, les petits survivent si possible.</p>' : ''}${icmPressure(t, s.left <= 9 ? MT.PAYOUTS.slice(0, s.left).map((x) => (g.game.F.prize * x) / 100) : null, s.itm ? ['moyenne', '', 'Dans l\'argent : chaque palier compte, mais le champ est encore large.'] : s.bubble ? ['forte', 'bad', 'Bulle : sortir maintenant ne rapporte rien.'] : ['faible', 'good', 'Loin de l\'argent : on joue surtout en jetons.'])}<p><button class="btn" data-act="mtauto">Jouer 10 mains en automatique</button></p>`; }
+      if (g.kind === 'xp') return `<h2>${t.active().length} joueurs, blindes ${t.sb}/${t.bb}</h2>${g.spin ? `<p class="lead">Multiplicateur ×${g.spin.mult.toLocaleString('fr-FR')}.</p>` : ''}${t.done || t.toAct !== 0 ? '' : icmPressure(t, g.spin && PR ? [1, 2, 3].map((k) => PR.spinPrize(g.spin.mult, k)) : [1, 0, 0])}<p>${pill(g)}.</p>`;
+      return g.champ && X.champBanner ? X.champBanner(g) : `<p>${pill(g)}.</p>`;
+    },
+    coach: (g) => { const a = adviceFor(g); return (a ? coachHTML(a, g.tb) : '') + (g.kind === 'cash' ? rangeAdvHTML(g) : ''); },
+    stop: (g) => stopErrHTML(g.stopErr).replace(/<div class="row"><button[\s\S]*?<\/button><\/div>/, ''),
+    hand(g) {
+      const t = g.tb, n = t.notes, D = g.decisions.filter((d) => d.hand === t.handNo), SN = { pre: 'Avant le flop', flop: 'Au flop', turn: 'Au turn', river: 'À la river' };
+      return `<h2>Ta main</h2><div class="cards">${t.players[0].cards.map((c) => cardHTML(c, true)).join('')}<span class="fgap"></span>${t.board.map((c) => cardHTML(c, true)).join('')}</div>
+        ${D.length ? `<ul class="fdec">${D.map((d) => `<li class="${d.ok ? 'ok' : 'ko'}"><b>${SN[d.street]} : ${Co.ACT_FR[d.act].toLowerCase()}</b>${d.ok ? '<span>Juste.</span>' : `<span>Mieux : ${esc(d.recTxt.toLowerCase())}. ${esc([d.note, ...d.why].filter(Boolean).join(' '))}</span>`}</li>`).join('')}</ul>` : ''}
+        ${n?.reveal?.length ? `<h3>Leurs cartes</h3><ul class="fshow">${n.reveal.map((r) => `<li><span class="cards">${r.cards.map((c) => cardHTML(c, true)).join('')}</span><b>${esc(r.name)}</b><span>${g.champ?.hidden && r.profile === g.champ.profile ? '?' : TS.PROFILES[r.profile].label}</span><em>${sgn(r.net / t.bb)} bb</em></li>`).join('')}</ul>` : ''}
+        ${n?.advice?.length ? `<h3>À retenir</h3>${n.advice.map((a) => `<p>${esc(a.t)}</p>`).join('')}` : ''}<div class="row"><button class="btn" data-act="libtable">Garder cette main</button><button class="btn" data-act="rptable">La rejouer pas à pas</button></div>`;
+    },
+  };
   X.getSimSub = () => sub; X.setSimSub = (v) => { sub = v; };
 
   // ---- Rendu commun d'une table (cash 6 joueurs ou Expresso 3 joueurs) ----
   function tableHTML(t, o = {}) {
+    if (t.fr && X.felt) return ''; // jouée sur la table plein écran
     const n = t.n, fmt = o.chips ? (x) => `${fr(x, 0)} <span class="note" style="color:inherit;opacity:.75">(${fbb(x, t)} bb)</span>` : (x) => fbb(x, t) + ' bb';
     const seat = (i) => {
       const p = t.players[i], showCards = i === 0 || (t.done && p.inHand && t.alive().length > 1);
@@ -137,7 +165,7 @@
     const t = g.tb; if (!t || t.done || t.toAct !== 0) return;
     if (g.mode !== 'free') {
       const a = adviceFor(g);
-      if (a) {
+      if (a && g.hinted !== g.adv?.key) { // un indice demandé : la décision ne compte pas dans tes chiffres
         const gr = Co.grade(a, type, to, t), hero = t.players[0];
         const sev = Co.severity ? Co.severity(a, type, gr) : (gr.ok ? null : 'petite');
         // Échelle commune : en EV quand le coach l'a calculée (préflop en bb, river en % du pot), sinon juste / petite / grave.
@@ -197,24 +225,27 @@
 
   // ---- Table cash : préparation, jeu avec coach, bilan ----
   const OBJ_MOD = { rfi: 'preflop', iso: 'fish', pfdef: 'preflop2', odds: 'maths', value: 'fish', nobluff: 'fish', bluff: 'postflop' };
-  const prep = { lineup: 'fish', target: 50, mode: 'live', objectives: new Set(['rfi', 'odds', 'value']), straddle: false, ante: 0, bomb: 0, clock: 0 };
+  const prep = { lineup: 'fish', target: 25, mode: 'errors', objectives: new Set(['rfi', 'odds', 'value']), straddle: false, ante: 0, bomb: 0, clock: 0 }; // ta dernière table, retrouvée telle quelle
+  const keepPrep = () => { const { objectives, lu, ...p } = prep; state.settings.sim = p; save('settings'); }, loadPrep = () => { if (!prep.lu) { prep.lu = true; Object.assign(prep, state.settings.sim || {}); } };
   let cash = null, showProfiles = false;
   const sessionDone = () => sub === 'table' && cash && cash.target && cash.tb.done && cash.tb.session.hands >= cash.target;
   SIMVIEWS.table = () => {
+    loadPrep();
     if (!cash) {
-      return `<section class="panel"><span class="eyebrow">Préparer la session</span><h2>Choisis ta table, tes objectifs et le niveau d'aide</h2>
-        <div class="row"><span class="note">Table :</span>${Object.entries({ fish: 'Riche en fish', equilibree: 'Équilibrée', regs: 'Réguliers' }).map(([k, l]) => `<button class="chip" aria-pressed="${prep.lineup === k}" data-act="prepl" data-v="${k}">${l}</button>`).join('')}</div>
-        <div class="row"><span class="note">Durée :</span>${[[25, '25 mains'], [50, '50 mains'], [100, '100 mains'], [0, 'Illimitée']].map(([k, l]) => `<button class="chip" aria-pressed="${prep.target === k}" data-act="prept" data-v="${k}">${l}</button>`).join('')}</div>
+      const LN = { fish: ['Riche en fish', 'Trois joueurs qui paient trop. La table à chercher pour de vrai.'], equilibree: ['Équilibrée', 'Un peu de tout, comme un soir ordinaire.'], regs: ['Réguliers', 'Peu d\'erreurs en face. Pour progresser, pas pour gagner vite.'] }, CN = { live: 'conseil avant chaque décision', errors: 'corrigé quand tu te trompes', exam: 'corrigé après la main', free: 'sans aide' };
+      return `<section class="splay"><div class="sint" role="radiogroup" aria-label="Table">${Object.entries(LN).map(([k, [l, d]]) => `<button role="radio" aria-checked="${prep.lineup === k}" data-act="prepl" data-v="${k}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>
+        <div class="row"><button class="btn primary xl wide" data-act="cashstart">Jouer</button></div>
+        ${X.fold('prep', 'Réglages', `${prep.target ? prep.target + ' mains' : 'sans limite'}, ${CN[prep.mode]}${prep.clock ? `, ${prep.clock} s par décision` : ''}${prep.straddle ? ', straddle' : ''}${prep.ante ? ', ante' : ''}${prep.bomb ? ', bomb pots' : ''}`, `<div class="row"><span class="note">Durée :</span>${[[25, '25 mains'], [50, '50 mains'], [100, '100 mains'], [0, 'Illimitée']].map(([k, l]) => `<button class="chip" aria-pressed="${prep.target === k}" data-act="prept" data-v="${k}">${l}</button>`).join('')}</div>
         <div class="row"><span class="note">Coach :</span>${[['live', 'En direct (conseil avant chaque décision)'], ['errors', 'Seulement en cas d\'erreur (une erreur grave arrête la main)'], ['exam', 'Examen (correction après la main)'], ['free', 'Sans aide']].map(([k, l]) => `<button class="chip" aria-pressed="${prep.mode === k}" data-act="prepm" data-v="${k}">${l}</button>`).join('')}</div>
         <div class="row"><span class="note">Règles live :</span><button class="chip" aria-pressed="${prep.straddle}" data-act="prepx" data-k="straddle">Straddle (UTG met 2 bb)</button>${[[0, 'Sans ante'], [0.1, 'Ante 0,1 bb'], [0.25, 'Ante 0,25 bb']].map(([v, l]) => `<button class="chip" aria-pressed="${prep.ante === v}" data-act="prepa" data-v="${v}">${l}</button>`).join('')}${[[0, 'Pas de bomb pot'], [5, 'Bomb pot toutes les 5 mains'], [10, 'Toutes les 10']].map(([v, l]) => `<button class="chip" aria-pressed="${prep.bomb === v}" data-act="prepb" data-v="${v}">${l}</button>`).join('')}</div>
         ${prep.straddle || prep.ante || prep.bomb ? '<p class="note">Bomb pot : chacun met 2 bb, pas de tour préflop, le flop arrive tout de suite (pot multiway gonflé : joue plus serré sans les tirages faibles). Straddle : le préflop se joue à 2 bb, les ranges d\'ouverture se resserrent. Ante : plus d\'argent mort, les vols deviennent rentables plus large.</p>' : ''}
         <div class="row"><span class="note">Chrono par décision :</span>${[[0, 'Sans'], [20, '20 s'], [10, '10 s']].map(([v, l]) => `<button class="chip" aria-pressed="${prep.clock === v}" data-act="prepc" data-v="${v}">${l}</button>`).join('')}<span class="note">Temps écoulé : check si possible, sinon couché (comme en ligne).</span></div>
         <div><span class="note">Objectifs suivis :</span><div class="row" style="margin-top:6px">${Object.entries(Co.CATS).filter(([k]) => k !== 'pushfold').map(([k, l]) => `<button class="chip" aria-pressed="${prep.objectives.has(k)}" data-act="prepo" data-v="${k}">${l}</button>`).join('')}</div></div>
-        <div class="warnbox"><strong>Avant de jouer, relis :</strong> ${[...new Set([...prep.objectives].map((o) => OBJ_MOD[o]).filter(Boolean))].map((id) => { const m = K.MODULES.find((x) => x.id === id); return m ? `<button class="btn small" data-act="openmod" data-id="${id}">${esc(m.title)}</button>` : ''; }).join(' ') || '—'}</div>
-        <div class="row"><button class="btn primary" data-act="cashstart">Lancer la session</button></div></section>
+        <div class="warnbox"><strong>Avant de jouer, relis :</strong> ${[...new Set([...prep.objectives].map((o) => OBJ_MOD[o]).filter(Boolean))].map((id) => { const m = K.MODULES.find((x) => x.id === id); return m ? `<button class="btn small" data-act="openmod" data-id="${id}">${esc(m.title)}</button>` : ''; }).join(' ') || '—'}</div>`)}</section>
         ${coachStatsHTML()}`;
     }
     const t = cash.tb, L = !t.done && t.toAct === 0 ? t.legal() : null;
+    if (t.fr && X.felt && sessionDone()) return (cash.champ && X.champReport ? X.champReport(cash) : '') + bilanHTML(cash);
     const handDec = cash.decisions.filter((d) => d.hand === t.handNo);
     let out = `<div class="row"><span class="pill acc">${cash.target ? `Main ${Math.min(t.session.hands + (t.done ? 0 : 1), cash.target)}/${cash.target}` : `Main ${t.session.hands + (t.done ? 0 : 1)}`}</span>${t.bomb ? '<span class="pill bad">Bomb pot</span>' : t.straddled >= 0 ? '<span class="pill">Straddle</span>' : ''}<span class="pill">${{ live: 'Coach en direct', errors: 'Coach sur erreur', exam: 'Mode examen', free: 'Sans aide' }[cash.mode]}</span>
       <label class="check"><input type="checkbox" id="showprof" data-act="showprof" ${showProfiles ? 'checked' : ''}><span class="note">Profils visibles</span></label><button class="btn small" data-act="cashstop" style="margin-left:auto">Terminer la session</button></div>
@@ -238,7 +269,7 @@
   // Mode « n'interromps qu'en cas d'erreur » : arrêt sur une erreur grave, avec la correction ; les petites attendent le bilan.
   function stopErrHTML(d) {
     return `<section class="panel" style="border-color:var(--bad)"><span class="eyebrow" style="color:var(--bad)">Erreur grave · ${{ pre: 'préflop', flop: 'flop', turn: 'turn', river: 'river' }[d.street]}</span>
-      <h2>Tu as choisi « ${Co.ACT_FR[d.act]} », le coach : ${esc(d.recTxt)}</h2>${d.eq !== null && d.eq !== undefined ? `<p class="note mono">Équité ${pct(d.eq, 1)}${d.need ? ` · cote requise ${pct(d.need, 1)}` : ''}</p>` : ''}
+      <h2>Tu as choisi «\u00a0${Co.ACT_FR[d.act].toLowerCase()}\u00a0». Mieux : ${esc(d.recTxt.toLowerCase())}.</h2>${d.eq !== null && d.eq !== undefined ? `<p class="note mono">Équité ${pct(d.eq, 1)}${d.need ? ` · cote requise ${pct(d.need, 1)}` : ''}</p>` : ''}
       <div class="advice">${[d.note, ...d.why].filter(Boolean).map((w) => `<div>${esc(w)}</div>`).join('')}</div><div class="row"><button class="btn primary" data-act="stoperrok">Compris, continuer</button></div></section>`;
   }
   ACT.stoperrok = () => { if (cash) cash.stopErr = null; render(); };
@@ -267,7 +298,7 @@
       ${catTable(d, g.objectives)}${nG + nP ? `<p><strong style="color:var(--bad)">${nG} erreur${nG > 1 ? 's' : ''} grave${nG > 1 ? 's' : ''}</strong> (écart net d'équité, bluff contre un joueur qui paie, valeur manquée) · <strong>${nP} petite${nP > 1 ? 's' : ''}</strong> (limp, taille, décision serrée). Les graves d'abord.</p>` : ''}
       ${miss.length ? `<h3>Décisions à revoir</h3><div class="tw"><table class="t"><tbody>${miss.map((m) => `<tr><td class="mono">${m.g4 !== undefined && m.g4 !== null && X.SCALE ? X.SCALE.badge(m.g4, m.evLoss !== undefined ? '−' + fr(m.evLoss, 2) + ' bb' : '') + ' ' : m.sev === 'grave' ? '<span class="pill bad">grave</span> ' : m.sev === 'petite' ? '<span class="pill">petite</span> ' : ''}Main ${m.hand}</td><td>${m.pos} · ${m.cards.map(E.cardStr).join(' ')}${m.board.length ? ' · ' + m.board.map(E.cardStr).join(' ') : ''}</td><td>Tu as choisi « ${Co.ACT_FR[m.act]} », conseil « ${esc(m.recTxt)} »</td></tr><tr><td colspan="3" class="note">${esc([m.note, ...m.why].filter(Boolean).join(' '))}</td></tr>`).join('')}</tbody></table></div>` : '<p>Aucune erreur sur cette session.</p>'}
       <p class="note">Le résultat en bb sur ${g.tb.session.hands} mains est surtout de la variance. Juge la session sur le taux de décisions justes.</p>
-      <div class="row"><button class="btn primary" data-act="cashnew">Nouvelle session</button><button class="btn" data-act="tb2an">Analyser ces mains</button></div></section>`;
+      <div class="row"><button class="btn primary" data-act="cashnew">Nouvelle session</button><button class="btn" data-act="tb2an">Analyser ces mains</button><button class="btn ghost" data-act="libtable">Garder la dernière main</button><button class="btn ghost" data-act="rptable">La rejouer</button></div></section>`;
   }
   function coachStatsHTML() {
     const cs = state.progress.coach || {}, rows = Object.entries(Co.CATS).filter(([k]) => cs[k]);
@@ -283,16 +314,18 @@
   ACT.prepm = (t) => { prep.mode = t.dataset.v; render(); };
   ACT.prepo = (t) => { const v = t.dataset.v; prep.objectives.has(v) ? prep.objectives.delete(v) : prep.objectives.add(v); render(); };
   ACT.cashstart = () => {
+    keepPrep();
     cash = { clock: prep.clock, kind: 'cash', tb: new TS.Table({ lineup: LINEUPS[prep.lineup], straddle: prep.straddle, anteBB: prep.ante, bombEvery: prep.bomb }), mode: prep.mode, target: prep.target, objectives: new Set(prep.objectives), decisions: [], adv: null };
-    nextHand(cash);
+    X.rec?.(cash.tb); nextHand(cash);
   };
+  ACT.cashquick = () => { loadPrep(); sub = 'table'; if (!cash || sessionDone()) { cash = null; ACT.cashstart(); } else cash.shut = false; X.go('sim'); };
   ACT.cashnext = () => { if (!sessionDone()) nextHand(cash); };
   // Session lancée depuis l'onglet Champions : adversaires, profondeur et mode imposés.
   X.startCash = (o) => {
     const tb = new TS.Table({ lineup: o.lineup, stack: o.stackBB ? o.stackBB * 0.1 : undefined });
     if (o.champ?.hidden) tb.players.forEach((p, i) => { if (i > 0 && p.profile === o.champ.profile) p.name = 'Mystère'; });
     cash = { kind: 'cash', tb, mode: o.mode || 'exam', target: o.target ?? 50, objectives: new Set(o.objectives || []), decisions: [], adv: null, champ: o.champ || null };
-    sub = 'table'; tb.newHand(); tb.runBots(); if (tb.done) afterHand(cash); X.go('sim');
+    X.rec?.(tb); sub = 'table'; tb.newHand(); tb.runBots(); if (tb.done) afterHand(cash); X.go('sim');
   };
   X.getCash = () => cash;
   ACT.cashstop = () => { if (cash) cash.target = cash.tb.done ? cash.tb.session.hands : Math.max(1, cash.tb.session.hands); if (cash && !cash.tb.done) { cash = null; } render(); };
@@ -305,7 +338,7 @@
   // ---- Expresso ----
   const XP_LEVELS = [[10, 20], [15, 30], [20, 40], [30, 60], [40, 80], [50, 100], [60, 120], [80, 160], [100, 200], [150, 300], [200, 400]];
   const XP_LINEUPS = { mix: ['reg', 'station'], agressifs: ['maniaque', 'reg'], serres: ['nit', 'reg'] };
-  const xprep = { lineup: 'mix', mode: 'live', fmt: 'spin', p1: 40, p2: 30, n: 500 };
+  const xprep = { lineup: 'mix', mode: 'errors', fmt: 'spin', p1: 40, p2: 30, n: 500 };
   const PR = window.Pro;
   const spinStats = () => state.progress.spin || (state.progress.spin = { games: 0, spent: 0, won: 0, mults: {} });
   let xp = null;
@@ -314,13 +347,12 @@
     const record = `<div class="stats"><div class="stat hero"><span>Parties simulées</span><b>${e.games || 0}</b><span>1er : ${e.places?.[1] || 0} · 2e : ${e.places?.[2] || 0} · 3e : ${e.places?.[3] || 0}</span></div>
       <div class="stat"><span>Taux de victoire</span><b>${e.games ? pct((e.places?.[1] || 0) / e.games) : '—'}</b><span>33 % = niveau égal à 3 joueurs</span></div></div>`;
     if (!xp) {
-      return `<section class="panel"><span class="eyebrow">Expresso simulé</span><h2>3 joueurs, 500 jetons, blindes qui montent toutes les 6 mains</h2>
-        <p class="note">Structure hyper-turbo inspirée du format, pas la structure officielle d'une room. Le gagnant prend tout : l'équilibre en jetons s'applique. Sous 15 bb, le coach utilise le solveur de Nash en tête-à-tête et une estimation à 3 joueurs.</p>
-        <div class="row"><span class="note">Adversaires :</span>${Object.entries({ mix: 'Régulier + fish', agressifs: 'Maniaque + régulier', serres: 'Nit + régulier' }).map(([k, l]) => `<button class="chip" aria-pressed="${xprep.lineup === k}" data-act="xpl" data-v="${k}">${l}</button>`).join('')}</div>
-        <div class="row"><span class="note">Coach :</span>${[['live', 'En direct'], ['exam', 'Examen'], ['free', 'Sans aide']].map(([k, l]) => `<button class="chip" aria-pressed="${xprep.mode === k}" data-act="xpm" data-v="${k}">${l}</button>`).join('')}</div>
+      return `<section class="splay"><h2>3 joueurs, 500 jetons, blindes toutes les 6 mains</h2><div class="row"><button class="btn primary xl wide" data-act="xpstart">Jouer</button></div>
+        ${X.fold('xprep', 'Réglages', `${{ mix: 'régulier et fish', agressifs: 'maniaque et régulier', serres: 'nit et régulier' }[xprep.lineup]}, ${{ live: 'conseil avant chaque décision', errors: 'corrigé quand tu te trompes', exam: 'corrigé après la main', free: 'sans aide' }[xprep.mode]}`, `<div class="row"><span class="note">Adversaires :</span>${Object.entries({ mix: 'Régulier + fish', agressifs: 'Maniaque + régulier', serres: 'Nit + régulier' }).map(([k, l]) => `<button class="chip" aria-pressed="${xprep.lineup === k}" data-act="xpl" data-v="${k}">${l}</button>`).join('')}</div>
+        <div class="row"><span class="note">Coach :</span>${[['errors', 'Quand tu te trompes'], ['live', 'Avant chaque décision'], ['exam', 'Après la main'], ['free', 'Sans aide']].map(([k, l]) => `<button class="chip" aria-pressed="${xprep.mode === k}" data-act="xpm" data-v="${k}">${l}</button>`).join('')}</div>
         <div class="row"><span class="note">Format :</span>${[['spin', 'Spin & Go (multiplicateur tiré au sort, 5 €)'], ['classic', 'Gagnant prend tout, sans tirage']].map(([k, l]) => `<button class="chip" aria-pressed="${xprep.fmt === k}" data-act="xpfmt" data-v="${k}">${l}</button>`).join('')}</div>
         <div class="warnbox">Avant de jouer : <button class="btn small" data-act="openmod" data-id="expresso">Module Expresso</button> <button class="btn small" data-act="openmod" data-id="icm">Module Tapis courts</button> <button class="btn small" data-act="drill" data-type="pushfold">Spots tapis ou couché</button></div>
-        <div class="row"><button class="btn primary" data-act="xpstart">Lancer une partie</button></div></section>${record}${spinHTML()}`;
+        <p class="note">Structure hyper-turbo inspirée du format, pas la structure officielle d'une room. Le gagnant prend tout : l'équilibre en jetons s'applique. Sous 15 bb, le coach utilise le solveur de Nash en tête-à-tête et une estimation à 3 joueurs.</p>`)}</section>${record}${spinHTML()}`;
     }
     const t = xp.tb, L = !t.done && t.toAct === 0 && !t.players[0].out ? t.legal() : null, handDec = xp.decisions.filter((d) => d.hand === t.handNo);
     let out = (xp.spin ? `<div class="warnbox" style="text-align:center"><span class="eyebrow">Multiplicateur tiré</span><div style="font:800 34px var(--f-display);color:var(--accent)">×${xp.spin.mult.toLocaleString('fr-FR')}</div><span class="note">${xp.spin.mult > 20 ? `Prix de ${fr(xp.spin.mult * 5, 0)} € partagé : 80 % au 1er, 12 % au 2e, 8 % au 3e` : `Le vainqueur gagne ${fr(xp.spin.mult * 5, 0)} € (mise 5 €)`}</span></div>` : '') + `<div class="row"><span class="pill acc">Main ${t.handNo} · blindes ${t.sb}/${t.bb}</span><span class="pill">${t.active().length} joueurs</span>${xp.fmt && xp.fmt !== 'expresso' ? `<span class="pill">${esc(xp.name)}</span>` : ''}<button class="btn small" data-act="xpquit" style="margin-left:auto">Abandonner la partie</button></div>${tableHTML(t, { chips: true, showProfiles: true })}`;
@@ -336,7 +368,7 @@
   ACT.xpstart = () => {
     xp = { kind: 'xp', fmt: 'expresso', name: 'l\'Expresso', tb: new TS.Table({ lineup: XP_LINEUPS[xprep.lineup], stack: 500, rebuy: false, levels: XP_LEVELS, handsPerLevel: 6 }), mode: xprep.mode, decisions: [], adv: null };
     if (xprep.fmt === 'spin' && PR) xp.spin = { mult: PR.spinDraw() };
-    nextHand(xp);
+    X.rec?.(xp.tb); nextHand(xp);
   };
   ACT.xpfmt = (t) => { xprep.fmt = t.dataset.v; render(); };
   ONCHANGE.push((t) => { if (t.dataset.spn) { xprep[t.dataset.spn] = Math.max(0, +String(t.value).replace(',', '.') || 0); render(); return true; } });
@@ -360,7 +392,7 @@
   // Tournoi lancé depuis Champions › Types de partie : Sit & Go, table finale, Expresso, avec la table choisie.
   X.startTourney = (o) => {
     xp = { kind: 'xp', fmt: o.id, name: o.title || 'le tournoi', tb: new TS.Table({ lineup: o.lineup, stack: o.stack, rebuy: false, levels: o.levels, handsPerLevel: o.hpl || 6 }), mode: o.mode || 'live', decisions: [], adv: null };
-    sub = 'expresso'; xp.tb.newHand(); xp.tb.runBots(); if (xp.tb.done) afterHand(xp); X.go('sim');
+    X.rec?.(xp.tb); sub = 'expresso'; xp.tb.newHand(); xp.tb.runBots(); if (xp.tb.done) afterHand(xp); X.go('sim');
   };
   ACT.xpnext = () => { if (xp && !xp.tb.over) { nextHand(xp); while (xp.tb.done && xp.tb.players[0].out === true && !xp.tb.over) nextHand(xp); } };
   ACT.xpnew = () => { const f = xp?.fmt; xp = null; if (f && f !== 'expresso') X.go('champions'); else render(); };

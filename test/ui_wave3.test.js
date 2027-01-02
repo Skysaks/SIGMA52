@@ -52,11 +52,11 @@ const MOCK = (peer) => `(() => {
   const errs = [];
   for (const [name, vp, scheme] of [['desk', { width: 1280, height: 900 }, 'light'], ['mob', { width: 390, height: 844 }, 'dark']]) {
     const ctx = await b.newContext({ viewport: vp, colorScheme: scheme });
-    const mk = async (peer) => { const p = await ctx.newPage(); await p.addInitScript(MOCK(peer)); p.on('pageerror', (e) => errs.push(`${name}/${peer} ${e.message}`)); p.on('console', (m) => m.type() === 'error' && !/fonts\.g|ERR_/.test(m.text()) && errs.push(`${name}/${peer} console ${m.text()}`)); await p.goto('file://' + path.resolve(__dirname, '../sigma52.html')); await p.waitForTimeout(300); await p.evaluate(() => { window.__S52.state.voie.lab = true; window.__S52.Store.save('voie'); window.__S52.render(); }); return p; };
+    const mk = async (peer) => { const p = await ctx.newPage(); await require('./_aide.js')(p); await p.addInitScript(MOCK(peer)); p.on('pageerror', (e) => errs.push(`${name}/${peer} ${e.message}`)); p.on('console', (m) => m.type() === 'error' && !/fonts\.g|ERR_/.test(m.text()) && errs.push(`${name}/${peer} console ${m.text()}`)); await p.goto('file://' + path.resolve(__dirname, '../sigma52.html')); await p.waitForTimeout(300); await p.evaluate(() => { window.__S52.state.voie.lab = true; window.__S52.Store.save('voie'); window.__S52.render(); }); return p; };
     const p = await mk('alice');
     const over = async (pg, t) => { const [sw, iw] = await pg.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); if (sw > iw + 1) errs.push(`${name} ${t} débordement ${sw}>${iw}`); };
     const shot = async (pg, t) => { if (SHOTS) await pg.screenshot({ path: `${SHOTS}/w3-${name}-${t}.png`, fullPage: true }); };
-    const tab = async (pg, t) => { await pg.evaluate((x) => window.__S52.go(x), t); await pg.waitForTimeout(80); };
+    const tab = async (pg, t) => { await pg.evaluate((x) => { const X = window.__S52, f = () => { while (X.felt?.el) X.ACT.fclose(); }; f(); X.go(x); f(); }, t); await pg.waitForTimeout(80); };
     const has = async (pg, sel) => (await pg.locator(sel).count()) > 0;
 
     // #9 charts à débloquer, #11 défi du jour, spot de la semaine
@@ -84,7 +84,7 @@ const MOCK = (peer) => `(() => {
     }
     if (!bomb) errs.push(name + ' bomb pot jamais vu'); await over(p, 'sim-live'); await shot(p, 'sim-live');
     // Mains notées en mode « seulement en cas d'erreur »
-    await p.click('[data-act=simsub][data-s=practice]'); if (await has(p, '[data-act=prquiet][data-v="1"]')) await p.click('[data-act=prquiet][data-v="1"]'); else errs.push(name + ' mains notées : option erreurs');
+    await p.evaluate(() => window.__S52.felt.el && window.__S52.ACT.fclose()); await p.click('[data-act=simsub][data-s=practice]'); if (await has(p, '[data-act=prquiet][data-v="1"]')) await p.click('[data-act=prquiet][data-v="1"]'); else errs.push(name + ' mains notées : option erreurs');
     // #19, #21 : population et carte des fuites
     await p.evaluate(() => { const T = window.TableSim, parts = []; const tb = new T.Table({}); for (let h = 1; h <= 600; h++) { tb.newHand(); let k = 0; while (!tb.done && k++ < 300) { tb.runBots(); if (!tb.done) tb.autoHero('reg'); } if (h % 300 === 0) parts.push(tb.exportHH()); } window.__S52.runAnalysis(parts.join('\n\n\n'), 'table'); window.__S52.setAnSub('leaks'); window.__S52.go('analyse'); });
     await p.waitForTimeout(200);

@@ -2,6 +2,24 @@
 
 Versions du labo, de la plus récente à la plus ancienne. Les limites qui restent sont décrites dans le [README](README.md#limites-connues).
 
+## v35 — 2 janvier 2027
+
+### Ajouté
+
+- **La table plein écran** : adversaires qui jouent un par un, cartes distribuées, jetons qui vont au pot puis au gagnant, sons de table. Toutes les commandes sous le pouce ou au clavier (F, C, R, 1 à 5, flèches, Entrée). Elle sert au cash, aux Champions, à l'Expresso et au tournoi. Quatre vitesses, toucher la table accélère, pause et reprise.
+- **Correction au bon moment** : « Juste » ou « Mieux : … » après chaque décision, explication complète sur une erreur grave, « Indice » à la demande (la décision ne compte alors pas dans tes chiffres).
+- **Ton niveau** : un seul chiffre de 0 à 100 sur l'accueil, sa courbe, et la compétence qui le ferait le plus monter. Il vient de 693 joueurs simulés aux fréquences d'erreur différentes, sur 2 millions de mains.
+- **Choisir des cartes** : tout champ qui attend une main ou un tableau ouvre les 52 cartes ; celles déjà prises sont grisées. Le clavier marche toujours.
+- « Table libre » dans S'entraîner, et « Jouer à la table » (⌘T) dans l'application Mac.
+
+### Modifié
+
+- Simulateur, Expresso, tournoi : on choisit sa table et on joue. Les réglages sont repliés et retenus.
+- Cours : reprendre là où tu en es, puis par domaine ou par niveau, repliés. Sept fois moins haut sur téléphone.
+- Solveur : tableau, pot, tapis ; les mains des joueurs et les réglages du calcul se déplient.
+- Spots, Outils, Analyse : l'essentiel d'abord. Textes d'introduction réduits à une phrase.
+- La police de machine à écrire ne sert plus qu'aux historiques et aux ranges à saisir.
+
 ## v34 — 1er janvier 2027
 
 ### Ajouté

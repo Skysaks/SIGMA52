@@ -16,12 +16,12 @@ z.writestr('Holdem/GG20260912.txt', sys.argv[2])
 z.writestr('Tournaments/summary.txt', "Tournament #271234567, $5.40 Bounty Hunters, Hold'em No Limit\\nBuy-in: $2.5+$0.4+$2.5\\n512 Players\\nTournament started 2026/09/12 18:00:00\\nYou finished the tournament in 37th place.\\nYou received a total of $12.35.\\n")
 z.close()`, zip, hand ? hand[0] : '']);
   for (const [name, vp, scheme] of [['desk', { width: 1280, height: 900 }, 'light'], ['mob', { width: 390, height: 844 }, 'dark']]) {
-    const p = await b.newPage({ viewport: vp, colorScheme: scheme, acceptDownloads: true });
+    const p = await b.newPage({ viewport: vp, colorScheme: scheme, acceptDownloads: true }); await require('./_aide.js')(p);
     p.on('pageerror', (e) => errs.push(name + ' ' + e.message));
     p.on('console', (m) => m.type() === 'error' && !/fonts\.g|ERR_TUNNEL|ERR_PROXY|Failed to load resource/.test(m.text()) && errs.push(name + ' console ' + m.text()));
     await p.goto('file://' + path.resolve(__dirname, '../sigma52.html')); await p.waitForTimeout(300); await p.evaluate(() => { window.__S52.state.voie.lab = true; window.__S52.Store.save('voie'); window.__S52.render(); });
     const over = async (t) => { const [sw, iw] = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); if (sw > iw + 1) errs.push(`${name} ${t} débordement ${sw}>${iw}`); };
-    const tab = async (t) => { await p.evaluate((x) => window.__S52.go(x), t); await p.waitForTimeout(80); };
+    const tab = async (t) => { await p.evaluate((x) => { const X = window.__S52, f = () => { while (X.felt?.el) X.ACT.fclose(); }; f(); X.go(x); f(); }, t); await p.waitForTimeout(80); };
     const has = async (sel) => (await p.locator(sel).count()) > 0;
     const need = async (sel, msg) => { if (!(await has(sel))) errs.push(`${name} ${msg}`); };
 

@@ -7,7 +7,7 @@ const path = require('path');
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }).catch(() => chromium.launch());
   const errs = [];
   for (const [name, vp, scheme] of [['desk', { width: 1280, height: 900 }, 'light'], ['mob', { width: 390, height: 844 }, 'dark']]) {
-    const p = await b.newPage({ viewport: vp, colorScheme: scheme });
+    const p = await b.newPage({ viewport: vp, colorScheme: scheme }); await require('./_aide.js')(p);
     p.on('pageerror', (e) => errs.push(name + ' ' + e.message));
     p.on('console', (m) => m.type() === 'error' && !/fonts\.g|ERR_TUNNEL|ERR_PROXY|Failed to load resource/.test(m.text()) && errs.push(name + ' console ' + m.text()));
     await p.goto('file://' + path.resolve(__dirname, '../sigma52.html')); await p.waitForTimeout(300); await p.evaluate(() => { window.__S52.state.voie.lab = true; window.__S52.Store.save('voie'); window.__S52.render(); });

@@ -308,32 +308,32 @@
     const setup = `<section class="panel">
       <div class="form">
         <label class="f" style="grid-column:1/-1">Scénario préflop<select data-svf="scen">${scOpts}</select></label>
-        <label class="f">Board (flop, turn ou river)<input data-svf="board" value="${esc(sv.board)}" spellcheck="false" autocomplete="off" placeholder="Ks7d2c"></label>
-        <label class="f">Pot au début de la rue (bb)<input data-svf="pot" inputmode="decimal" value="${esc(sv.pot)}"></label>
-        <label class="f">Tapis effectif restant (bb)<input data-svf="stack" inputmode="decimal" value="${esc(sv.stack)}"></label>
-        <label class="f">Rake (% du pot, 0 = sans)<input data-svf="rakePct" inputmode="decimal" value="${esc(sv.rakePct ?? '0')}"></label>
-        <label class="f">Plafond du rake (bb)<input data-svf="rakeCap" inputmode="decimal" value="${esc(sv.rakeCap ?? '3')}"></label>
-        ${sv.icmOn ? `<label class="f">ICM : tapis des autres joueurs (bb)<input class="mono" data-svf="icmOthers" value="${esc(sv.icmOthers ?? '')}" placeholder="12 8 5" spellcheck="false"></label>
-        <label class="f">ICM : prix (1er, 2e, …)<input class="mono" data-svf="icmPay" value="${esc(sv.icmPay ?? '50 30 20')}" placeholder="50 30 20" spellcheck="false"></label>
-        <label class="f">ICM : tapis derrière ${esc(sv.names[0])} / ${esc(sv.names[1])} (bb, vide = tapis effectif)<input class="mono" data-svf="icmOwn" value="${esc(sv.icmOwn ?? '')}" placeholder="25 40" spellcheck="false"></label>` : ''}
+        <label class="f">Tableau<input data-svf="board" value="${esc(sv.board)}" spellcheck="false" autocomplete="off" placeholder="Ks7d2c"></label>
+        <label class="f">Pot (bb)<input data-svf="pot" inputmode="decimal" value="${esc(sv.pot)}"></label>
+        <label class="f">Tapis restant (bb)<input data-svf="stack" inputmode="decimal" value="${esc(sv.stack)}"></label>
         <label class="f">Ta main (facultatif)<input data-svf="hero" value="${esc(sv.hero)}" placeholder="AhKd" spellcheck="false" autocomplete="off"></label>
       </div>
       <div class="row"><button class="btn small" data-act="svrand" data-n="3">Flop au hasard</button><button class="btn small" data-act="svrand" data-n="4">Turn au hasard</button><button class="btn small" data-act="svrand" data-n="5">River au hasard</button></div>
-      ${[0, 1].map((p) => `<label class="f">Range ${p ? 'IP (parle en dernier)' : 'OOP (parle en premier)'} · ${esc(sv.names[p])} · <span class="mono">${rangeStat(sv.r[p])}</span>
+      ${sv.note ? `<p class="note" style="color:var(--warn)">${esc(sv.note)}</p>` : ''}
+      ${X.fold('svr', 'Mains des deux joueurs', [0, 1].map((p) => `${esc(sv.names[p])} ${rangeStat(sv.r[p]).split(' · ')[1] || ''}`).join(', '), `${[0, 1].map((p) => `<label class="f">Range ${p ? 'IP (parle en dernier)' : 'OOP (parle en premier)'} · ${esc(sv.names[p])} · <span class="mono">${rangeStat(sv.r[p])}</span>
         <textarea class="mono" rows="${sv.r[p].length > 400 ? 5 : 2}" data-svr="${p}" spellcheck="false" style="font-size:13px">${esc(sv.r[p])}</textarea></label>
         <div class="row"><button class="btn small" data-act="svpaint" data-p="${p}" aria-pressed="${sv.paint === p}">${sv.paint === p ? 'Fermer la grille' : 'Modifier sur la grille'}</button><span class="note">Poids : <span class="mono">KK:0.5</span> ou <span class="mono">AKs:25%</span> ; combos exacts : <span class="mono">AhKh</span></span></div>
-        ${sv.paint === p ? painterHTML(p) : ''}`).join('')}
-      ${sv.note ? `<p class="note" style="color:var(--warn)">${esc(sv.note)}</p>` : ''}
+        ${sv.paint === p ? painterHTML(p) : ''}`).join('')}`)}
+      ${X.fold('sva', 'Réglages du calcul', `tailles ${PRESETS[sv.preset]?.label.toLowerCase() || 'sur mesure'}, ${ACC[sv.acc].label}${+String(sv.rakePct || 0).replace(',', '.') ? ', avec rake' : ''}${sv.icmOn ? ', tournoi' : ''}`, `<div class="form"><label class="f">Rake (% du pot, 0 = sans)<input data-svf="rakePct" inputmode="decimal" value="${esc(sv.rakePct ?? '0')}"></label>
+        <label class="f">Plafond du rake (bb)<input data-svf="rakeCap" inputmode="decimal" value="${esc(sv.rakeCap ?? '3')}"></label>
+        ${sv.icmOn ? `<label class="f">ICM : tapis des autres joueurs (bb)<input class="mono" data-svf="icmOthers" value="${esc(sv.icmOthers ?? '')}" placeholder="12 8 5" spellcheck="false"></label>
+        <label class="f">ICM : prix (1er, 2e, …)<input class="mono" data-svf="icmPay" value="${esc(sv.icmPay ?? '50 30 20')}" placeholder="50 30 20" spellcheck="false"></label>
+        <label class="f">ICM : tapis derrière ${esc(sv.names[0])} / ${esc(sv.names[1])} (bb, vide = tapis effectif)<input class="mono" data-svf="icmOwn" value="${esc(sv.icmOwn ?? '')}" placeholder="25 40" spellcheck="false"></label>` : ''}</div>
       <div class="row"><span class="note">Tailles :</span>${Object.entries(PRESETS).map(([k, v]) => `<button class="chip" aria-pressed="${sv.preset === k}" data-act="svpreset" data-v="${k}" title="${v.note}">${v.label}</button>`).join('')}<button class="btn small" data-act="svsizes">${sv.showSizes ? 'Masquer le détail' : 'Détail des tailles'}</button></div>
       ${sv.showSizes ? `<div class="tw"><table class="t sizes"><thead><tr><th>Rue</th><th>Mises ${esc(sv.names[0])}</th><th>Relances ${esc(sv.names[0])}</th><th>Mises ${esc(sv.names[1])}</th><th>Relances ${esc(sv.names[1])}</th></tr></thead><tbody>${sizeRows}</tbody></table></div>
         ${E.parseCards(sv.board).length === 3 ? '<p class="note">Solve depuis le flop : turn et river réduits à une mise de 75 % sans relance pour tenir dans le navigateur. Pour le détail d\'un turn, résous le flop puis « Re-résoudre exactement d\'ici ».</p>' : ''}
         <p class="note">En % du pot, séparées par des espaces ; <span class="mono">a</span> = tapis. Une relance de 60 % = relancer de 60 % du pot après avoir payé. Relances maximum par rue : <input class="mono" data-svf="maxRaises" value="${sv.maxRaises}" style="width:3em" aria-label="Relances maximum par rue">. Une mise qui engage plus de 67 % du tapis restant devient un tapis.</p>` : ''}
       <div class="row"><span class="note">Format :</span><button class="chip" data-act="svicm" aria-pressed="${!sv.icmOn}" data-v="0">Jetons (cash)</button><button class="chip" data-act="svicm" aria-pressed="${!!sv.icmOn}" data-v="1">Tournoi (ICM)</button></div>
       <div class="row"><span class="note">Précision :</span>${Object.entries(ACC).map(([k, v]) => `<button class="chip" aria-pressed="${sv.acc === k}" data-act="svacc" data-v="${k}">${v.label}</button>`).join('')}</div>
-      ${E.parseCards(sv.board).length === 3 ? `<div class="row"><span class="note">Tirages du flop :</span>${Object.entries(SAMPLES).map(([k, v]) => `<button class="chip" aria-pressed="${sv.sample === k}" data-act="svsample" data-v="${k}">${v.label}</button>`).join('')}</div>` : ''}
+      ${E.parseCards(sv.board).length === 3 ? `<div class="row"><span class="note">Tirages du flop :</span>${Object.entries(SAMPLES).map(([k, v]) => `<button class="chip" aria-pressed="${sv.sample === k}" data-act="svsample" data-v="${k}">${v.label}</button>`).join('')}</div>` : ''}`)}
       <p class="note" id="svest">${estimateText()}</p>
       ${sv.err ? `<p class="pill bad" style="white-space:normal">${esc(sv.err)}</p>` : ''}
-      <div class="row">${sv.running ? '<button class="btn" data-act="svstop">Arrêter et voir le résultat</button>' : '<button class="btn primary" data-act="svgo">Résoudre</button>'}${g && !sv.running ? '<button class="btn small" data-act="svreset">Nouveau spot</button>' : ''}</div>
+      <div class="row">${sv.running ? '<button class="btn" data-act="svstop">Arrêter et voir le résultat</button>' : '<button class="btn primary xl" data-act="svgo">Résoudre</button>'}${g && !sv.running ? '<button class="btn small" data-act="svreset">Nouveau spot</button>' : ''}</div>
     </section>`;
     const prog = g ? `<section class="panel" id="svprog">${progressHTML()}</section>` : '';
     return (g && !sv.running && sv.info ? resultHTML() + prog + `<details class="panel"${sv.setupOpen ? ' open' : ''}><summary data-act="svsetup"><strong>Modifier le spot</strong></summary>${setup}</details>` : setup + (sv.running ? '' : libHTML()) + prog);
