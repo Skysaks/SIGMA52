@@ -1,0 +1,21 @@
+{
+  "accueil" : "Ta première table dans environ 55 min d'entraînement",
+  "adversaires" : "5",
+  "coup" : "Qu'as-tu ?",
+  "debrief" : "Tu joues trop de mains",
+  "erreurs" : "(\n)",
+  "fusion" : "ajouts 0",
+  "mains" : "300",
+  "pret" : "true",
+  "recit" : "true Que fais-tu ?",
+  "rejouer" : "Que fais-tu ?",
+  "relecture" : "true",
+  "reseau" : "fermé",
+  "sauvegarde" : "true",
+  "seance" : "Ta compétence true",
+  "solveur" : "act 2",
+  "table" : "6 true",
+  "telechargement" : "true",
+  "ua" : "Mozilla\/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit\/605.1.15 (KHTML, like Gecko)",
+  "voix" : "0"
+}
